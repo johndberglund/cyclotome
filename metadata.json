@@ -1,0 +1,6 @@
+{
+  "name": "Cyclotome",
+  "description": "A pure Vanilla JS and HTML5 Canvas workbench for cyclotomic substitution tilings and n-fold symmetric space-filling curves via tree tracing and directed tile paths.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

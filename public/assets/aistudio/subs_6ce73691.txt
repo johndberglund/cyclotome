@@ -1,0 +1,65 @@
+I would like to make a program to create substitution tilings. It would have three main sections:
+1. draw/load base shapes.
+2. for each shape give an enlarged copy of the shape filled with base shapes. (They might overlap edges. We need to plan how to handle that.)
+3. Make/load a patch of base shapes. Specify how many iterations of substitutions to do. We want to allow decorating shapes. (Otherwise we would autocolor them differently.) We might define a path or paths through a shape. We might have the order matter for paths - which direction we are traversing the path. We will often work in some cyclotomic field - where we have angles be multiples of 180 degrees/n =  ζ (zeta).
+
+Here are more details.
+phase 1: draw/load base shapes:
+We will restrict our shapes to cyclotomic polygons. (For now) We will allow degenerate polygons - which means a segment or a point as a shape.
+Have the UI specify what n is for the cyclotomic angles. 
+Start drawing at a base point = vertex # 0. click vectors to move. (Think like tutle graphics. Show the vector direction we are currently pointing. Probably as a dotted line.) Hit space to set that vector. (then prepare for the next vector. We could have an elbow at this point if we rotate the vector). Use arrow keys to rotate the vector left or right. Use Enter to place the next vertex. Note that each vertex can be reached by unit lengths separated by any cyclotomic angle - but the edge length won't necessarily be unit length. Hit "d" when done with polygon.
+We will often want to copy a shape and change it somehow.
+Have a button to change the base point. 
+Have erase mode to remove vertices. 
+Allow to enter coordinates - as unreduced cyclotomic coordinates.  (To give the cyclotomic coordinates, have angle 0 be the vector directly to the right. Then have the angle rotate counterclockwise by ζ for 1. rotate another ζ for 2 etc. We will get 2n different vectors, going from 0 to 2n-1. unreduced coordinates would be just telling what vectors we use to get from the base point to the given points. Reduced coordinates would allow negative coordinates - so only from 0 to n-1 directions. And we can drop the last coordinate, since n-1 vector = 0+1+...+n-2. This is because it is the edges of a regular n-gon. (Think complex numbers))
+Move either absolute or relative - off base point or most recent vertex.
+Allow to transform a polygon - reflect, rotate, scale. Save, load as cyclotomic or cartesian.
+Undo/redo keys.
+We cold show a 2n-star. and click the vector to add it. some button to close polygon.
+Do we want to put some dot or other mark to clarify symmetric shapes?
+
+phase 2: fill enlarged shapes. (=give the substitution rules)
+Add saved shapes to collection. (at least one)
+(save collection)
+Display collection of tiles (=shapes) on the left side. (Probably smaller than phase 1 design phase.)
+create a patch of tiles: drag a shape (a copy) from the left side gallery for a new shape. drag it around on canvas. snap vertices to vertices. Use left-right arrows to rotate. Use up arrow to reflect over x axis, since we will always have an angle at zero degrees this will fit in cyclotomic. Outline the selected shape so we know which shape we're working on. Be able to copy and paste it. Also delete it. (it would be nice to be able to select multiple shapes and manipulate as a group. But this could come later.)
+Save/load a patch. (The order of placing tiles may be important.) (Reversing the order might be nice.) Save as cyclotomic or cartesian. Include the base point = origin.
+Link a patch with each shape. Where is the shape's base point and next vertex? This will determine the enlargement factor. Make sure that we use a constant factor for all shapes.
+After the actor is determined, give enlarged goal to fill for new shape.
+(Have two modes - linked as substitution for shape or stand alone patch.)
+On border, shapes might overlap the border. Specify which shapes can overlap? Check them all?
+Be nice to have zoom while building patches.
+To match shape and patch, we might highlight a vertex on shape and you click to choose matching patch vertex. What do we do if it's not a vertex - like a midpoint or center? Repeat for one more point.
+Choose another tile, it shows the outline aiming at due to the expansion factor.
+If we don't have tiles all along enlarge edge, have a pattern and show that pattern on the edge. We might have several edge lengths and thus several patterns.
+
+Phase 3: show substitutions
+Load a patch and set of substitutions.
+Coose a number of iterations.
+Have it substitute in shapes up to the number of iterations.
+Might have a split screen - the original patch and with substitutions.
+Be able to save as png, svg, or a patch.
+The decor on the shapes will propogate to the substitutions.
+Be able to draw on shape. (or around it?)
+For paths/curves, be able to give a section of path (even one point) for each shape. Usually it will be two points on boundary. Show subs with joined path. be able to save as coordinates or svg. Edit the location of the path for a shape, and it propogates forward to substitutions. I may want to be able to draw on the substitution and have it propogate back to the original shape? This is more decor than path drawing.
+For trees, show the branches for each shape. Often shapes may are similar with just different branch patterns. Be able to trace the outline of the tree - give an offset. It finds the endpoints of branches between shapes and puts tracing on both sides of it. Propogates to subs. May have disjoint segments/paths: (many pieces of tiles. We just create the paths on both sides of a branch.) match the endpoints to join into a loop. Do we want to make this a bezier curve? editable? angle given - change lengths and nodes?
+
+General notes:
+Goals for subs. (substitutions):
+fewer pieces in collection.
+small growth factor.
+A small inflation factor is more important than connecting by the midpoint of an edge.
+
+Goals for subs with space filling curves
+Have areas with n-fold symmetry through all iteratios with the exception of a line in and out. What should we call these sections? (seed? tree? shrub? shrubery? bush? I like shrubery - Monty python.)Think an enlarged regular polygon (or star) the two lines might enter on an edge center or on either side of a vertex. Lines in and out must be adjacent if it is tree based.
+Shruberies must be dense. (Any disk must contain one.)
+Limit the length of long straight lines. If we must have long straight lines - try to break them up with swellings/growths in the middle. This would make the n-gons lose their symmetry. Try to avoid it.
+It might be more efficient to have larger subsections. (like for different numbers of iterations.) and transform these into place.
+We want enlarged n-gons with just one entry branch. Then all descendents will have an n-fold curve inside this. So we can get arbitrary complexity and n-fold symmetry. (except the two lines in and out at the border)
+For each tile, be able to give where the branch ends are. (Might restrict it to vertices and midpoints only.) We could imagine the center of the tile connects to each of these branch ends. Then we trace the path on each side of these branches. Give parts of curve along the edges. If it's a midpoint, on edge distance w/2 from branch end. (in both directions) If the branch end is a vertex, put the connections on the line perpendicular to the angle bisector that contains the end point and put each path point w/2 from the branch end. If we allow branches to touch a vertex, we need to ensure that exactly on other branch meets this vertex. This is to stop any path self-intersections. I always make it be the polygon opposite it, so the branch is the angle bisector for both tiles. Do I want to pass just the curve ends? Or pass more points inside the tile? We could even trace just inside the tile.
+
+
+Cyclotomic and unit lengths = girih.
+cycoltomic and varied lengths = Penrose kites and darts
+
+
