@@ -162,7 +162,9 @@ export function exportCurveCoordinatesJSON(state) {
 
   const treeRes =
     state.explorer.curveMode === 'tree' || state.explorer.curveMode === 'both'
-      ? buildTreeAndContours(instances, state.n, state.explorer.offsetWidth)
+      ? buildTreeAndContours(instances, state.n, state.explorer.offsetWidth, {
+          snipBoundaryEnds: state.explorer.snipBoundaryEnds !== false,
+        })
       : { loops: [], edges: [], collisions: [] };
 
   const pathRes =
@@ -208,7 +210,9 @@ export function exportSubstitutedSVG(state) {
 
   const treeRes =
     ex.curveMode === 'tree' || ex.curveMode === 'both'
-      ? buildTreeAndContours(instances, state.n, ex.offsetWidth)
+      ? buildTreeAndContours(instances, state.n, ex.offsetWidth, {
+          snipBoundaryEnds: ex.snipBoundaryEnds !== false,
+        })
       : { loops: [], edges: [], collisions: [] };
 
   const pathRes =
@@ -348,6 +352,19 @@ export function parseImportedJSON(rawText, currentN) {
     return cycZero(n);
   };
 
+  const normalizeLoadedPorts = (ports) =>
+    (Array.isArray(ports) ? ports : []).map((port) => {
+      const base = {
+        type: port.type === 'vertex' ? 'vertex' : 'midpoint',
+        index: Math.max(0, Math.round(port.index || 0)),
+      };
+      if (base.type !== 'vertex' && typeof port.t === 'number' && Number.isFinite(port.t)) {
+        const clamped = Math.max(0.001, Math.min(0.999, port.t));
+        if (Math.abs(clamped - 0.5) > 1e-5) base.t = clamped;
+      }
+      return base;
+    });
+
   if (data.schema === 'cyclotome-project-v1' || Array.isArray(data.tiles)) {
     const n = Math.max(3, Math.min(24, Math.round(data.n || currentN || 5)));
     if (data.coordinateFormat === 'cartesian') {
@@ -361,7 +378,7 @@ export function parseImportedJSON(rawText, currentN) {
       tree: t.tree
         ? {
             center: normalizeLoadedPoint(t.tree.center, n),
-            ports: t.tree.ports || [],
+            ports: normalizeLoadedPorts(t.tree.ports),
           }
         : { center: cycZero(n), ports: [] },
       paths: (t.paths || []).map((p) => ({
@@ -413,7 +430,7 @@ export function parseImportedJSON(rawText, currentN) {
         id: `tile_${Date.now().toString(36)}`,
         vertices: (t.vertices || []).map((v) => normalizeLoadedPoint(v, n)),
         tree: t.tree
-          ? { center: normalizeLoadedPoint(t.tree.center, n), ports: t.tree.ports || [] }
+          ? { center: normalizeLoadedPoint(t.tree.center, n), ports: normalizeLoadedPorts(t.tree.ports) }
           : { center: cycZero(n), ports: [] },
         paths: (t.paths || []).map((p) => ({
           directed: p.directed !== false,

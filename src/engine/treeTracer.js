@@ -3,31 +3,123 @@
  *
  * 1. Builds an embedded planar graph from all expanded tiles' tree ports.
  * 2. Detects vertex collisions (shared tile vertices with >2 incident branches
- *    or non-opposite acute branch crossings).
+ *    or non-opposite acute branch crossings) and computes full tree topology
+ *    (connected components, cycles / simple connectivity, and boundary exits).
  * 3. Performs half-edge Euler tour traversal around each tree component to emit
  *    exact +-w/2 offset contours (midpoint edge offsets & perpendicular vertex
- *    bisector offsets) stitched seamlessly into closed space-filling loops.
- * 4. Provides C1-smooth quadratic Bezier spline rendering for Canvas and SVG.
+ *    bisector offsets).
+ * 4. When `snipBoundaryEnds` is enabled (default), snips the contour cleanly
+ *    along the tile boundary edge at every degree-1 exiting port so no curve
+ *    segment protrudes outside the tile—turning a single exiting branch into
+ *    one open space-filling curve with two boundary endpoints.
+ * 5. Provides C1-smooth quadratic Bezier spline rendering for Canvas and SVG.
  */
 
-import { distCart } from '../math/cyclotomic.js';
+import { distCart, distToSegmentCart } from '../math/cyclotomic.js';
 import {
   getTileCenterCartesian,
   getTilePortCartesian,
   instanceToWorld,
 } from './substitution.js';
 
+function computeSnipEndpoints(pPrev, pCur, ux1, uy1, n1x, n1y, d) {
+  const n2x = -n1x;
+  const n2y = -n1y;
+  const ref = pCur.portRefs?.[0];
+
+  if (ref && (ref.portType === 'midpoint' || ref.portType === 'edge') && ref.edgeA && ref.edgeB) {
+    const exRaw = ref.edgeB.x - ref.edgeA.x;
+    const eyRaw = ref.edgeB.y - ref.edgeA.y;
+    const edgeLen = Math.hypot(exRaw, eyRaw);
+    if (edgeLen > 1e-6) {
+      const ex = exRaw / edgeLen;
+      const ey = eyRaw / edgeLen;
+      const denom = ex * n1x + ey * n1y;
+      const distToA = distCart(pCur, ref.edgeA);
+      const distToB = distCart(pCur, ref.edgeB);
+      const maxPlus = Math.min(0.88 * distToB, d * 2.2);
+      const maxMinus = Math.min(0.88 * distToA, d * 2.2);
+      let sIn;
+      let sOut;
+      if (Math.abs(denom) > 0.18) {
+        const raw = d / denom;
+        sIn = raw >= 0 ? Math.min(raw, maxPlus) : -Math.min(-raw, maxMinus);
+        sOut = -raw >= 0 ? Math.min(-raw, maxPlus) : -Math.min(raw, maxMinus);
+      } else {
+        const sign = denom >= 0 ? 1 : -1;
+        sIn = sign >= 0 ? Math.min(d, maxPlus) : -Math.min(d, maxMinus);
+        sOut = -sign >= 0 ? Math.min(d, maxPlus) : -Math.min(d, maxMinus);
+      }
+      return {
+        inPt: { x: pCur.x + ex * sIn, y: pCur.y + ey * sIn },
+        outPt: { x: pCur.x + ex * sOut, y: pCur.y + ey * sOut },
+      };
+    }
+  }
+
+  if (ref && ref.portType === 'vertex' && ref.adjEdgeA && ref.adjEdgeB) {
+    const makeEdgeVec = (other) => {
+      const dx = other.x - pCur.x;
+      const dy = other.y - pCur.y;
+      const len = Math.hypot(dx, dy);
+      return len > 1e-6 ? { ux: dx / len, uy: dy / len, len } : null;
+    };
+    const eA = makeEdgeVec(ref.adjEdgeA);
+    const eB = makeEdgeVec(ref.adjEdgeB);
+    if (eA && eB) {
+      const dotA1 = eA.ux * n1x + eA.uy * n1y;
+      const dotB1 = eB.ux * n1x + eB.uy * n1y;
+      const rightEdge = dotA1 >= dotB1 ? eA : eB;
+      const leftEdge = dotA1 >= dotB1 ? eB : eA;
+      const rDen = rightEdge.ux * n1x + rightEdge.uy * n1y;
+      const lDen = leftEdge.ux * n2x + leftEdge.uy * n2y;
+      if (rDen > 0.15 && lDen > 0.15) {
+        const sR = Math.min(d / rDen, Math.min(0.44 * rightEdge.len, d * 2.2));
+        const sL = Math.min(d / lDen, Math.min(0.44 * leftEdge.len, d * 2.2));
+        return {
+          inPt: { x: pCur.x + rightEdge.ux * sR, y: pCur.y + rightEdge.uy * sR },
+          outPt: { x: pCur.x + leftEdge.ux * sL, y: pCur.y + leftEdge.uy * sL },
+        };
+      }
+    }
+  }
+
+  return {
+    inPt: { x: pCur.x + n1x * d, y: pCur.y + n1y * d },
+    outPt: { x: pCur.x + n2x * d, y: pCur.y + n2y * d },
+  };
+}
+
+function dedupePolyline(pts, closed) {
+  const cleaned = [];
+  for (const p of pts) {
+    if (cleaned.length === 0 || distCart(cleaned[cleaned.length - 1], p) > 1e-4) {
+      cleaned.push(p);
+    }
+  }
+  if (closed && cleaned.length >= 3 && distCart(cleaned[0], cleaned[cleaned.length - 1]) < 1e-4) {
+    cleaned.pop();
+  }
+  return cleaned;
+}
+
 /**
- * Trace tree branches and offset contours across all expanded tile instances.
+ * Trace tree branches, topology diagnostics, and offset contours across all expanded tile instances.
  */
-export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
+export function buildTreeAndContours(
+  instances,
+  n,
+  offsetWidth = 0.14,
+  { snipBoundaryEnds = true } = {}
+) {
   const MERGE_EPS = 0.012;
   const MERGE_EPS_SQ = MERGE_EPS * MERGE_EPS;
-  const nodes = new Map(); // id -> { key, x, y, neighbors: Set<key>, isTileVertex: boolean, portTypes: Set<string>, tileUids: Set<string> }
-  const buckets = new Map(); // "gx,gy" -> Array<node>
-  const edges = []; // { aKey, bKey, a, b, tileUid, tileId }
+  const nodes = new Map();
+  const buckets = new Map();
+  const edges = [];
   const edgeSet = new Set();
   let nextNodeId = 1;
+  let unbranchedTileCount = 0;
 
   function getOrCreateNode(pt) {
     const gx = Math.floor(pt.x / MERGE_EPS);
@@ -58,9 +150,12 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
       x: pt.x,
       y: pt.y,
       neighbors: new Set(),
+      isHub: false,
+      isPort: false,
       isTileVertex: false,
       portTypes: new Set(),
       tileUids: new Set(),
+      portRefs: [],
     };
     nodes.set(key, node);
     const bKey = `${gx},${gy}`;
@@ -75,22 +170,47 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
 
   for (const inst of instances) {
     const tile = inst.tile;
-    if (!tile || !tile.tree || !tile.tree.ports || tile.tree.ports.length === 0) continue;
+    if (!tile || !tile.tree || !tile.tree.ports || tile.tree.ports.length === 0) {
+      unbranchedTileCount++;
+      continue;
+    }
 
     const localCenter = getTileCenterCartesian(tile, n);
     const worldCenter = instanceToWorld(inst, localCenter);
     const hubNode = getOrCreateNode(worldCenter);
+    hubNode.isHub = true;
     hubNode.tileUids.add(inst.uid);
+
+    const verts = inst.vertices || [];
+    const vCount = verts.length;
 
     for (const port of tile.tree.ports) {
       const localPort = getTilePortCartesian(tile, port, n);
       const worldPort = instanceToWorld(inst, localPort);
       const portNode = getOrCreateNode(worldPort);
+      portNode.isPort = true;
       portNode.portTypes.add(port.type);
       portNode.tileUids.add(inst.uid);
       if (port.type === 'vertex') {
         portNode.isTileVertex = true;
       }
+
+      const ref = {
+        tileUid: inst.uid,
+        portType: port.type,
+        portIndex: port.index,
+      };
+      if ((port.type === 'midpoint' || port.type === 'edge') && vCount >= 2) {
+        const i0 = ((port.index % vCount) + vCount) % vCount;
+        const i1 = (i0 + 1) % vCount;
+        ref.edgeA = verts[i0];
+        ref.edgeB = verts[i1];
+      } else if (port.type === 'vertex' && vCount >= 3) {
+        const idx = ((port.index % vCount) + vCount) % vCount;
+        ref.adjEdgeA = verts[(idx - 1 + vCount) % vCount];
+        ref.adjEdgeB = verts[(idx + 1) % vCount];
+      }
+      portNode.portRefs.push(ref);
 
       if (hubNode.key === portNode.key) continue;
       const eKey =
@@ -112,6 +232,86 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
       }
     }
   }
+
+  // Compute connected components & cycle count (first Betti number)
+  let components = 0;
+  const compVisited = new Set();
+  for (const key of nodes.keys()) {
+    if (compVisited.has(key)) continue;
+    components++;
+    const stack = [key];
+    compVisited.add(key);
+    while (stack.length > 0) {
+      const curKey = stack.pop();
+      const curNode = nodes.get(curKey);
+      for (const nbKey of curNode.neighbors) {
+        if (!compVisited.has(nbKey)) {
+          compVisited.add(nbKey);
+          stack.push(nbKey);
+        }
+      }
+    }
+  }
+  const cycles = Math.max(0, edges.length - nodes.size + components);
+  const isSimplyConnected = nodes.size > 0 && components === 1 && cycles === 0;
+
+  // Identify degree-1 port nodes (boundary exits vs unmatched interior ports)
+  const deg1PortNodes = [];
+  for (const node of nodes.values()) {
+    if (node.isPort && !node.isHub && node.neighbors.size === 1) {
+      deg1PortNodes.push(node);
+    }
+  }
+
+  // Classify each degree-1 port node as true exterior exit or interior unmatched port
+  const exitingBranches = [];
+  if (deg1PortNodes.length > 0) {
+    // Precompute bounding boxes of all tiles for fast proximity filtering
+    const tileBounds = instances.map((inst) => {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const v of inst.vertices || []) {
+        if (v.x < minX) minX = v.x;
+        if (v.x > maxX) maxX = v.x;
+        if (v.y < minY) minY = v.y;
+        if (v.y > maxY) maxY = v.y;
+      }
+      return { inst, minX: minX - MERGE_EPS, maxX: maxX + MERGE_EPS, minY: minY - MERGE_EPS, maxY: maxY + MERGE_EPS };
+    });
+
+    for (const node of deg1PortNodes) {
+      let touchesOtherTile = false;
+      for (const tb of tileBounds) {
+        if (node.tileUids.has(tb.inst.uid)) continue;
+        if (node.x < tb.minX || node.x > tb.maxX || node.y < tb.minY || node.y > tb.maxY) continue;
+        const verts = tb.inst.vertices || [];
+        const vc = verts.length;
+        for (let i = 0; i < vc; i++) {
+          const a = verts[i];
+          const b = verts[(i + 1) % vc];
+          if (distToSegmentCart(node, a, b) <= MERGE_EPS) {
+            touchesOtherTile = true;
+            break;
+          }
+        }
+        if (touchesOtherTile) break;
+      }
+
+      exitingBranches.push({
+        key: node.key,
+        x: node.x,
+        y: node.y,
+        portType: node.portRefs[0]?.portType || 'midpoint',
+        tileUid: node.portRefs[0]?.tileUid || null,
+        isExterior: !touchesOtherTile,
+      });
+    }
+  }
+
+  const exteriorExitCount = exitingBranches.filter((b) => b.isExterior).length;
+  const interiorUnmatchedCount = exitingBranches.length - exteriorExitCount;
 
   // Detect vertex collisions at shared tile corners
   const collisions = [];
@@ -151,7 +351,7 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
   }
 
   // Build sorted adjacency lists (CCW by outgoing angle) for half-edge Euler tours
-  const adj = new Map(); // key -> Array<{ toKey, angle, len }>
+  const adj = new Map();
   for (const node of nodes.values()) {
     const list = [];
     for (const nbKey of node.neighbors) {
@@ -168,10 +368,9 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
     adj.set(node.key, list);
   }
 
-  // Traverse all directed half-edges to extract closed contour loops.
-  // We offset to the RIGHT bank of each directed edge (n = (uy, -ux) in math Y-up).
-  // To hug the right bank around a vertex without crossing any spoke, pick the NEXT
-  // outgoing edge CCW from the reverse/twin edge (twinIdx + 1).
+  // Traverse all directed half-edges to extract Euler contour cycles.
+  // Offset to the RIGHT bank of each directed edge (n = (uy, -ux) in math Y-up).
+  // Pick the NEXT outgoing edge CCW from the twin edge (twinIdx + 1).
   const visited = new Set();
   const rawTours = [];
 
@@ -185,7 +384,7 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
       let curV = item.toKey;
       let guard = 0;
 
-      while (guard < 200000) {
+      while (guard < 1000000) {
         guard++;
         const hKey = `${curU}->${curV}`;
         if (visited.has(hKey)) break;
@@ -207,13 +406,14 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
     }
   }
 
-  // Compute +-w/2 offset polylines for each half-edge cycle
+  // Compute +-w/2 offset polylines for each half-edge cycle, snipping boundary exits if enabled
   const halfW = Math.max(0.015, offsetWidth / 2);
   const loops = [];
 
   for (const tour of rawTours) {
-    const pts = [];
     const m = tour.length;
+    const cornerOps = new Array(m);
+    const snipIndices = [];
 
     for (let i = 0; i < m; i++) {
       const ePrev = tour[i];
@@ -227,7 +427,6 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
       const len1 = Math.hypot(dx1, dy1) || 1e-6;
       const ux1 = dx1 / len1;
       const uy1 = dy1 / len1;
-      // Right-hand normal in Y-up standard math coords: (uy, -ux)
       const n1x = uy1;
       const n1y = -ux1;
 
@@ -241,11 +440,22 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
 
       const d = Math.min(halfW, 0.36 * Math.min(len1, len2));
 
-      // Leaf tip: ePrev goes into a degree-1 leaf and eNext bounces right back
+      // Leaf tip: ePrev goes into a degree-1 node and eNext bounces straight back
       if (ePrev.from === eNext.to) {
-        pts.push({ x: pCur.x + n1x * d, y: pCur.y + n1y * d });
-        pts.push({ x: pCur.x + ux1 * (d * 0.9), y: pCur.y + uy1 * (d * 0.9) });
-        pts.push({ x: pCur.x + n2x * d, y: pCur.y + n2y * d });
+        if (snipBoundaryEnds && pCur.isPort && !pCur.isHub) {
+          const { inPt, outPt } = computeSnipEndpoints(pPrev, pCur, ux1, uy1, n1x, n1y, d);
+          cornerOps[i] = { snip: true, inPt, outPt };
+          snipIndices.push(i);
+          continue;
+        }
+        cornerOps[i] = {
+          snip: false,
+          pts: [
+            { x: pCur.x + n1x * d, y: pCur.y + n1y * d },
+            { x: pCur.x + ux1 * (d * 0.9), y: pCur.y + uy1 * (d * 0.9) },
+            { x: pCur.x + n2x * d, y: pCur.y + n2y * d },
+          ],
+        };
         continue;
       }
 
@@ -255,7 +465,10 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
         const ax = (n1x + n2x) / 2;
         const ay = (n1y + n2y) / 2;
         const al = Math.hypot(ax, ay) || 1;
-        pts.push({ x: pCur.x + (ax / al) * d, y: pCur.y + (ay / al) * d });
+        cornerOps[i] = {
+          snip: false,
+          pts: [{ x: pCur.x + (ax / al) * d, y: pCur.y + (ay / al) * d }],
+        };
         continue;
       }
 
@@ -264,8 +477,6 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
       const p2x = pCur.x + n2x * d;
       const p2y = pCur.y + n2y * d;
 
-      // cross < 0 is an INNER/concave right turn (inside the wedge between two adjacent spokes).
-      // cross > 0 is an OUTER/convex left turn (wrapping around the outside of a bend).
       const cross = ux1 * uy2 - uy1 * ux2;
 
       if (Math.abs(cross) > 1e-4) {
@@ -275,52 +486,86 @@ export function buildTreeAndContours(instances, n, offsetWidth = 0.14) {
         const miterDist = Math.hypot(mx - pCur.x, my - pCur.y);
 
         if (cross < 0) {
-          // Inner wedge corner: NEVER push crossed (p1, p2); clamp along the inner bisector instead
           const maxInner = Math.max(d, 0.45 * Math.min(len1, len2));
           if (miterDist <= maxInner) {
-            pts.push({ x: mx, y: my });
+            cornerOps[i] = { snip: false, pts: [{ x: mx, y: my }] };
           } else {
             const bx = mx - pCur.x;
             const by = my - pCur.y;
             const bl = Math.hypot(bx, by) || 1;
-            pts.push({ x: pCur.x + (bx / bl) * maxInner, y: pCur.y + (by / bl) * maxInner });
+            cornerOps[i] = {
+              snip: false,
+              pts: [{ x: pCur.x + (bx / bl) * maxInner, y: pCur.y + (by / bl) * maxInner }],
+            };
           }
           continue;
         }
 
-        // Outer convex corner: allow clean miter up to 1.65*d, otherwise bevel smoothly outside
         if (miterDist <= d * 1.65) {
-          pts.push({ x: mx, y: my });
+          cornerOps[i] = { snip: false, pts: [{ x: mx, y: my }] };
           continue;
         }
       }
 
       // Clean outer bevel
-      pts.push({ x: p1x, y: p1y });
-      pts.push({ x: p2x, y: p2y });
+      cornerOps[i] = {
+        snip: false,
+        pts: [
+          { x: p1x, y: p1y },
+          { x: p2x, y: p2y },
+        ],
+      };
     }
 
-    // Deduplicate ultra-close consecutive points
-    const cleaned = [];
-    for (const p of pts) {
-      if (cleaned.length === 0 || distCart(cleaned[cleaned.length - 1], p) > 1e-4) {
-        cleaned.push(p);
+    if (snipIndices.length === 0) {
+      const pts = [];
+      for (let i = 0; i < m; i++) {
+        pts.push(...cornerOps[i].pts);
+      }
+      const cleaned = dedupePolyline(pts, true);
+      if (cleaned.length >= 3) {
+        loops.push({ points: cleaned, closed: true });
+      }
+    } else {
+      const k = snipIndices.length;
+      for (let r = 0; r < k; r++) {
+        const startIdx = snipIndices[r];
+        const endIdx = snipIndices[(r + 1) % k];
+        const pts = [cornerOps[startIdx].outPt];
+        let idx = (startIdx + 1) % m;
+        while (idx !== endIdx) {
+          pts.push(...cornerOps[idx].pts);
+          idx = (idx + 1) % m;
+        }
+        pts.push(cornerOps[endIdx].inPt);
+        const cleaned = dedupePolyline(pts, false);
+        if (cleaned.length >= 2) {
+          loops.push({ points: cleaned, closed: false });
+        }
       }
     }
-    if (cleaned.length >= 3 && distCart(cleaned[0], cleaned[cleaned.length - 1]) < 1e-4) {
-      cleaned.pop();
-    }
-
-    if (cleaned.length >= 3) {
-      loops.push({ points: cleaned, closed: true });
-    }
   }
+
+  const openCurveCount = loops.filter((l) => !l.closed).length;
+  const closedLoopCount = loops.length - openCurveCount;
 
   return {
     nodeCount: nodes.size,
     edges,
     loops,
     collisions,
+    topology: {
+      components,
+      cycles,
+      isSimplyConnected,
+      unbranchedTileCount,
+      exitingBranches,
+      exteriorExitCount,
+      interiorUnmatchedCount,
+      snippedEndCount: snipBoundaryEnds ? exitingBranches.length : 0,
+      openCurveCount,
+      closedLoopCount,
+    },
   };
 }
 

@@ -30,6 +30,7 @@ import {
 import {
   CanvasCamera,
   drawDraftingBackdrop,
+  drawTileEdgeVectorsCanvas,
   drawTileShapeCanvas,
   renderTileThumbnail,
 } from '../canvas/viewport.js';
@@ -87,6 +88,10 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
             <label class="flex items-center gap-1.5 text-xs text-[#334155] cursor-pointer select-none whitespace-nowrap">
               <input data-role="curve-toggle" type="checkbox" class="rounded border-[#CBD5E1]" />
               <span>Curve</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-xs text-[#334155] cursor-pointer select-none whitespace-nowrap">
+              <input data-role="edgevec-toggle" type="checkbox" class="rounded border-[#CBD5E1]" />
+              <span>Edge Vectors</span>
             </label>
           </div>
 
@@ -215,6 +220,7 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
   const coordInputEl = container.querySelector('[data-role="coord-input"]');
   const treeToggleEl = container.querySelector('[data-role="tree-toggle"]');
   const curveToggleEl = container.querySelector('[data-role="curve-toggle"]');
+  const edgeVecToggleEl = container.querySelector('[data-role="edgevec-toggle"]');
 
   const camera = new CanvasCamera({ cx: 0.5, cy: 0.5, zoom: 140 });
   let hoveredVertexIdx = -1;
@@ -232,11 +238,25 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
     return tile.vertices[tile.vertices.length - 1];
   }
 
+  function getCommitSteps(state) {
+    const pending = state.shapeEditor.pendingSteps || [];
+    if (pending.length === 0) {
+      return [state.shapeEditor.turtleAngle];
+    }
+    if (state.shapeEditor.hasAimedHeading) {
+      return [...pending, state.shapeEditor.turtleAngle];
+    }
+    return pending.slice();
+  }
+
   function getElbowEndPoint(tile, state) {
     const n = state.n;
     const anchor = getAnchorPoint(tile, state);
-    if (!state.shapeEditor.pendingSteps.length) return anchor;
-    return cycAdd(anchor, cycFromSteps(state.shapeEditor.pendingSteps, n), n);
+    const steps = state.shapeEditor.isDrawing
+      ? getCommitSteps(state)
+      : state.shapeEditor.pendingSteps;
+    if (!steps.length) return anchor;
+    return cycAdd(anchor, cycFromSteps(steps, n), n);
   }
 
   function addUnitStep(dir) {
@@ -245,6 +265,7 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
       s.shapeEditor.turtleAngle = d;
       s.shapeEditor.pendingSteps.push(d);
       s.shapeEditor.isDrawing = true;
+      s.shapeEditor.hasAimedHeading = false;
     });
   }
 
@@ -252,10 +273,7 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
     const s = store.getState();
     const tile = store.getActiveTile();
     if (!tile) return;
-    const steps =
-      s.shapeEditor.pendingSteps.length > 0
-        ? s.shapeEditor.pendingSteps.slice()
-        : [s.shapeEditor.turtleAngle];
+    const steps = getCommitSteps(s);
     const anchor = getAnchorPoint(tile, s);
     const nextPt = cycAdd(anchor, cycFromSteps(steps, s.n), s.n);
 
@@ -266,6 +284,7 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
       if (Math.hypot(nextCart.x - baseCart.x, nextCart.y - baseCart.y) < 1e-6) {
         store.mutate((st) => {
           st.shapeEditor.pendingSteps = [];
+          st.shapeEditor.hasAimedHeading = false;
           st.shapeEditor.isDrawing = false;
         });
         fitActiveTile();
@@ -282,6 +301,7 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
         t.kind = t.vertices.length >= 3 ? 'polygon' : t.vertices.length === 2 ? 'segment' : 'point';
         if (t.tree) t.tree.center = cycAverage(t.vertices, st.n);
         st.shapeEditor.pendingSteps = [];
+        st.shapeEditor.hasAimedHeading = true;
         st.shapeEditor.isDrawing = true;
       },
       { history: true }
@@ -383,6 +403,23 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
       showOrientationMark: !!tile.showOrientationMark,
     });
 
+    // Optional cyclotomic edge-defining vector overlay
+    if (s.shapeEditor.showEdgeVectors && tile.vertices.length >= 2) {
+      drawTileEdgeVectorsCanvas(
+        ctx,
+        {
+          baseCycVerts: tile.vertices,
+          worldVerts,
+          minEdgePx: 14,
+          showStepBreakdown: true,
+          showLabels: true,
+          compact: false,
+        },
+        camera,
+        n
+      );
+    }
+
     // Draw tile tree branches, traced offset loop, and directed paths overlay
     const showTreeOverlay = s.shapeEditor.showTreeOverlay !== false;
     const showCurveOverlay = s.shapeEditor.showCurveOverlay !== false;
@@ -436,7 +473,9 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
             vertices: worldVerts,
           },
         ];
-        const treeRes = buildTreeAndContours(singleInst, n, ex.offsetWidth);
+        const treeRes = buildTreeAndContours(singleInst, n, ex.offsetWidth, {
+          snipBoundaryEnds: ex.snipBoundaryEnds !== false,
+        });
         if (treeRes.loops.length > 0) {
           ctx.save();
           ctx.strokeStyle = ex.curveColor || '#6D28D9';
@@ -516,28 +555,52 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
         }
       }
 
-      // Blue dotted heading vector showing where the current turtle angle points next
+      // Blue dotted heading vector & exact commit target ring (always matches commitVertex)
       const tipCart = chainPts[chainPts.length - 1];
       const nextStepCart = cycToCartesian(cycAdd(cur, cycUnit(s.shapeEditor.turtleAngle, n), n), n);
       const tipScreen = camera.worldToScreen(tipCart);
       const nextScreen = camera.worldToScreen(nextStepCart);
-      ctx.strokeStyle = '#1D4ED8';
-      ctx.lineWidth = 1.8;
-      ctx.setLineDash([3, 4]);
-      ctx.beginPath();
-      ctx.moveTo(tipScreen.x, tipScreen.y);
-      ctx.lineTo(nextScreen.x, nextScreen.y);
-      ctx.stroke();
+      const headingIncludedInCommit =
+        s.shapeEditor.pendingSteps.length === 0 || !!s.shapeEditor.hasAimedHeading;
 
-      // Candidate next-step ring at the tip of the dotted heading vector
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = '#1D4ED8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(nextScreen.x, nextScreen.y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      if (headingIncludedInCommit) {
+        ctx.strokeStyle = '#1D4ED8';
+        ctx.lineWidth = 1.9;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(tipScreen.x, tipScreen.y);
+        ctx.lineTo(nextScreen.x, nextScreen.y);
+        ctx.stroke();
+
+        // Candidate commit ring at the tip of the dotted heading vector
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#1D4ED8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(nextScreen.x, nextScreen.y, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Subtle heading preview ray (shows Space step direction without implying it is committed)
+        ctx.strokeStyle = 'rgba(29, 78, 216, 0.34)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([2, 5]);
+        ctx.beginPath();
+        ctx.moveTo(tipScreen.x, tipScreen.y);
+        ctx.lineTo(nextScreen.x, nextScreen.y);
+        ctx.stroke();
+
+        // Candidate commit ring sits right on the end of the amber elbow chain
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#1D4ED8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(tipScreen.x, tipScreen.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -606,11 +669,16 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
 
     const deg = ((s.shapeEditor.turtleAngle * 180) / n).toFixed(1);
     turtleReadoutEl.textContent = `Angle ${s.shapeEditor.turtleAngle}·ζ (${deg}°)`;
-    elbowReadoutEl.textContent = `Elbow [${s.shapeEditor.pendingSteps.join(', ')}]`;
+    const activeElbowSteps =
+      s.shapeEditor.pendingSteps.length > 0 && s.shapeEditor.hasAimedHeading
+        ? [...s.shapeEditor.pendingSteps, s.shapeEditor.turtleAngle]
+        : s.shapeEditor.pendingSteps;
+    elbowReadoutEl.textContent = `Elbow [${activeElbowSteps.join(', ')}]`;
     fieldMetaEl.textContent = `n = ${n} · ζ = ${(180 / n).toFixed(1)}°`;
     if (document.activeElement !== nInputEl) nInputEl.value = String(n);
     treeToggleEl.checked = s.shapeEditor.showTreeOverlay !== false;
     curveToggleEl.checked = s.shapeEditor.showCurveOverlay !== false;
+    edgeVecToggleEl.checked = !!s.shapeEditor.showEdgeVectors;
 
     // Tile collection list
     tileListEl.innerHTML = '';
@@ -829,18 +897,26 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
     }
   });
 
-  container.querySelector('[data-act="turtle-step"]').addEventListener('click', () => {
+  container.querySelector('[data-act="turtle-step"]').addEventListener('click', (e) => {
+    e.currentTarget?.blur?.();
     addUnitStep(store.getState().shapeEditor.turtleAngle);
   });
-  container.querySelector('[data-act="turtle-commit"]').addEventListener('click', commitVertex);
-  container.querySelector('[data-act="turtle-clear"]').addEventListener('click', () => {
+  container.querySelector('[data-act="turtle-commit"]').addEventListener('click', (e) => {
+    e.currentTarget?.blur?.();
+    commitVertex();
+  });
+  container.querySelector('[data-act="turtle-clear"]').addEventListener('click', (e) => {
+    e.currentTarget?.blur?.();
     store.mutate((s) => {
       s.shapeEditor.pendingSteps = [];
+      s.shapeEditor.hasAimedHeading = !!s.shapeEditor.isDrawing;
     });
   });
-  container.querySelector('[data-act="turtle-done"]').addEventListener('click', () => {
+  container.querySelector('[data-act="turtle-done"]').addEventListener('click', (e) => {
+    e.currentTarget?.blur?.();
     store.mutate((s) => {
       s.shapeEditor.pendingSteps = [];
+      s.shapeEditor.hasAimedHeading = false;
       s.shapeEditor.isDrawing = false;
     });
     fitActiveTile();
@@ -881,6 +957,12 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
   curveToggleEl.addEventListener('change', () => {
     store.mutate((s) => {
       s.shapeEditor.showCurveOverlay = curveToggleEl.checked;
+    });
+  });
+
+  edgeVecToggleEl.addEventListener('change', () => {
+    store.mutate((s) => {
+      s.shapeEditor.showEdgeVectors = edgeVecToggleEl.checked;
     });
   });
 
@@ -1046,12 +1128,14 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
       store.mutate((st) => {
         st.shapeEditor.turtleAngle = mod(st.shapeEditor.turtleAngle + 1, 2 * st.n);
         st.shapeEditor.isDrawing = true;
+        st.shapeEditor.hasAimedHeading = true;
       });
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       store.mutate((st) => {
         st.shapeEditor.turtleAngle = mod(st.shapeEditor.turtleAngle - 1, 2 * st.n);
         st.shapeEditor.isDrawing = true;
+        st.shapeEditor.hasAimedHeading = true;
       });
     } else if (e.key === ' ') {
       e.preventDefault();
@@ -1061,9 +1145,14 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
       commitVertex();
     } else if (e.key === 'Backspace') {
       e.preventDefault();
-      if (s.shapeEditor.pendingSteps.length > 0) {
+      if (s.shapeEditor.pendingSteps.length > 0 && s.shapeEditor.hasAimedHeading) {
+        store.mutate((st) => {
+          st.shapeEditor.hasAimedHeading = false;
+        });
+      } else if (s.shapeEditor.pendingSteps.length > 0) {
         store.mutate((st) => {
           st.shapeEditor.pendingSteps.pop();
+          st.shapeEditor.hasAimedHeading = st.shapeEditor.pendingSteps.length === 0;
         });
       } else {
         const tile = store.getActiveTile();
@@ -1075,6 +1164,7 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
       e.preventDefault();
       store.mutate((st) => {
         st.shapeEditor.pendingSteps = [];
+        st.shapeEditor.hasAimedHeading = false;
         st.shapeEditor.isDrawing = false;
       });
       fitActiveTile();

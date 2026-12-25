@@ -251,6 +251,54 @@ export function cycToUnreducedSteps(p, n) {
 }
 
 /**
+ * Find a shortest-L1 integer unit-vector step decomposition for a CycPoint (denom === 1),
+ * applying exact cyclotomic closure identities (odd-n alternating sum and 3-fold identities
+ * when 3 | n) so edge vectors like [0, 2, 4] simplify cleanly to [1, 3] in Q(zeta_10).
+ */
+export function cycMinimalSteps(p, n) {
+  if (!p) return [];
+  const norm = normalizePoint(p, n);
+  if (norm.denom !== 1) return null;
+  const c = norm.coeffs.slice();
+
+  // Odd n identity: sum_{k=0}^{n-1} (-1)^k u_k = 0
+  if (n % 2 === 1 && n >= 3) {
+    const alt = c.map((val, k) => (k % 2 === 0 ? val : -val)).sort((a, b) => a - b);
+    const med = alt[Math.floor(n / 2)];
+    if (med !== 0) {
+      for (let k = 0; k < n; k++) {
+        c[k] -= k % 2 === 0 ? med : -med;
+      }
+    }
+  }
+
+  // 3-fold identity when 3 | n (e.g. n = 6, 9, 12): u_r - u_{r+m} + u_{r+2m} = 0
+  if (n % 3 === 0 && n >= 6) {
+    const m = n / 3;
+    for (let r = 0; r < m; r++) {
+      const triple = [c[r], -c[r + m], c[r + 2 * m]].sort((a, b) => a - b);
+      const med = triple[1];
+      if (med !== 0) {
+        c[r] -= med;
+        c[r + m] += med;
+        c[r + 2 * m] -= med;
+      }
+    }
+  }
+
+  const steps = [];
+  for (let k = 0; k < n; k++) {
+    const v = c[k] || 0;
+    if (v > 0) {
+      for (let i = 0; i < v; i++) steps.push(k);
+    } else if (v < 0) {
+      for (let i = 0; i < -v; i++) steps.push(k + n);
+    }
+  }
+  return steps;
+}
+
+/**
  * Reduce coordinates: for odd n, eliminate the (n-1)-th basis vector using
  * u_0 - u_1 + u_2 - ... + u_{n-1} = 0 (regular n-gon closure relation).
  */

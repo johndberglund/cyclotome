@@ -43,7 +43,9 @@ function buildStateFromPreset(preset, phase = 'explorer') {
       coordDisplay: 'unreduced', // 'unreduced' | 'reduced'
       showTreeOverlay: true,
       showCurveOverlay: true,
+      showEdgeVectors: false,
       isDrawing: false,
+      hasAimedHeading: false,
     },
 
     // Phase 2 UI state
@@ -55,6 +57,7 @@ function buildStateFromPreset(preset, phase = 'explorer') {
       showOverlapAlerts: true,
       showTreeOverlay: true,
       showCurveOverlay: true,
+      showEdgeVectors: false,
       calibrating: null, // null | { step: 0..3, sourceA, sourceB, targetA, targetB }
       clipboard: [],
     },
@@ -73,6 +76,8 @@ function buildStateFromPreset(preset, phase = 'explorer') {
       showTree: ex.showTree ?? true,
       showCurves: ex.showCurves ?? true,
       showCollisions: true,
+      showEdgeVectors: false,
+      snipBoundaryEnds: ex.snipBoundaryEnds ?? true,
       editDecorationMode: 'tree', // 'tree' | 'path'
       curveColor: '#6D28D9',
       autoColor: true,
@@ -103,7 +108,7 @@ function loadSavedState() {
       return {
         ...base,
         ...parsed,
-        shapeEditor: { ...base.shapeEditor, ...(parsed.shapeEditor || {}), pendingSteps: [], isDrawing: false },
+        shapeEditor: { ...base.shapeEditor, ...(parsed.shapeEditor || {}), pendingSteps: [], isDrawing: false, hasAimedHeading: false },
         subsEditor: { ...base.subsEditor, ...(parsed.subsEditor || {}), calibrating: null, clipboard: [] },
         explorer: { ...base.explorer, ...(parsed.explorer || {}) },
       };
@@ -187,6 +192,7 @@ class StudioStore {
     Object.assign(this.state, snap);
     this.state.subsEditor.selectedUids = [];
     this.state.shapeEditor.pendingSteps = [];
+    this.state.shapeEditor.hasAimedHeading = false;
     this._emit();
     this.toast('Undid last change');
     return true;
@@ -199,6 +205,7 @@ class StudioStore {
     Object.assign(this.state, snap);
     this.state.subsEditor.selectedUids = [];
     this.state.shapeEditor.pendingSteps = [];
+    this.state.shapeEditor.hasAimedHeading = false;
     this._emit();
     this.toast('Redid change');
     return true;
@@ -243,6 +250,7 @@ class StudioStore {
       const target = s.tiles.find((t) => t.id === tileId);
       s.shapeEditor.pendingSteps = [];
       s.shapeEditor.isDrawing = !!(target && (target.vertices?.length || 0) < 3);
+      s.shapeEditor.hasAimedHeading = s.shapeEditor.isDrawing;
       s.subsEditor.selectedUids = [];
       s.subsEditor.calibrating = null;
     });
@@ -320,6 +328,7 @@ class StudioStore {
         s.shapeEditor.pendingSteps = [];
         s.shapeEditor.tool = 'turtle';
         s.shapeEditor.isDrawing = true;
+        s.shapeEditor.hasAimedHeading = true;
       },
       { history: true }
     );
@@ -378,19 +387,49 @@ class StudioStore {
     if (target) this.toast(`Removed ${target.name}`);
   }
 
-  toggleTreePort(tileId, type, index) {
+  toggleTreePort(tileId, type, index, t = 0.5) {
     this.mutate(
       (s) => {
-        const tile = s.tiles.find((t) => t.id === tileId);
+        const tile = s.tiles.find((x) => x.id === tileId);
         if (!tile) return;
         if (!tile.tree) {
           tile.tree = { center: cycAverage(tile.vertices, s.n), ports: [] };
         }
         const idx = tile.tree.ports.findIndex((p) => p.type === type && p.index === index);
-        if (idx >= 0) tile.tree.ports.splice(idx, 1);
-        else tile.tree.ports.push({ type, index });
+        if (idx >= 0) {
+          tile.tree.ports.splice(idx, 1);
+        } else {
+          const port = { type, index };
+          if (type !== 'vertex' && typeof t === 'number' && Math.abs(t - 0.5) > 1e-4) {
+            port.t = Math.max(0.001, Math.min(0.999, t));
+          }
+          tile.tree.ports.push(port);
+        }
       },
       { history: true }
+    );
+  }
+
+  setTreePortT(tileId, edgeIndex, t, { history = true } = {}) {
+    const clamped = Math.max(0.001, Math.min(0.999, t));
+    this.mutate(
+      (s) => {
+        const tile = s.tiles.find((x) => x.id === tileId);
+        if (!tile) return;
+        if (!tile.tree) {
+          tile.tree = { center: cycAverage(tile.vertices, s.n), ports: [] };
+        }
+        const port = tile.tree.ports.find((p) => p.type !== 'vertex' && p.index === edgeIndex);
+        if (port) {
+          if (Math.abs(clamped - 0.5) <= 1e-4) delete port.t;
+          else port.t = clamped;
+        } else {
+          const next = { type: 'midpoint', index: edgeIndex };
+          if (Math.abs(clamped - 0.5) > 1e-4) next.t = clamped;
+          tile.tree.ports.push(next);
+        }
+      },
+      { history }
     );
   }
 

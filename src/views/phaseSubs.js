@@ -34,6 +34,10 @@ import {
 } from '../math/cyclotomic.js';
 import {
   analyzeRuleOverlaps,
+  analyzeRulePortAlignment,
+  applyChildPortsFromParent,
+  applyParentPortsFromRule,
+  backPropagateAllRulePorts,
   buildDirectedPaths,
   expandSubstitutions,
   findOffGridPlacements,
@@ -42,12 +46,14 @@ import {
   getSnapPointsForPlacement,
   getTileCenterCartesian,
   getTilePortCartesian,
+  getTilePortT,
   snapPlacementListToExactLattice,
 } from '../engine/substitution.js';
 import { buildTreeAndContours, drawCurveLoopCanvas } from '../engine/treeTracer.js';
 import {
   CanvasCamera,
   drawDraftingBackdrop,
+  drawTileEdgeVectorsCanvas,
   drawTileShapeCanvas,
   renderTileThumbnail,
 } from '../canvas/viewport.js';
@@ -118,6 +124,10 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
               <input data-role="curve-toggle" type="checkbox" class="rounded border-[#CBD5E1]" />
               <span>Curve</span>
             </label>
+            <label class="flex items-center gap-1.5 text-[#334155] cursor-pointer select-none whitespace-nowrap">
+              <input data-role="edgevec-toggle" type="checkbox" class="rounded border-[#CBD5E1]" />
+              <span>Edge Vectors</span>
+            </label>
             <button data-act="calibrate" class="px-2.5 py-1 text-xs font-medium bg-white border border-[#CBD5E1] text-[#1D4ED8] hover:bg-[#EFF6FF] rounded whitespace-nowrap">Calibrate Scale</button>
           </div>
         </div>
@@ -172,6 +182,18 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
             <button data-act="snap-all-exact" type="button" class="w-full px-2 py-1 text-xs font-medium bg-white border border-[#F59E0B] text-[#92400E] hover:bg-[#FEF3C7] rounded whitespace-nowrap">Snap All to Exact Lattice</button>
           </div>
           <div data-role="overlap-summary" class="text-xs text-[#475569]"></div>
+          <div data-role="port-sync-box" class="hidden pt-2 border-t border-[#E2E8F0] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-[#0F172A]">Boundary Ports (Up-Down)</span>
+              <span data-role="port-sync-status" class="text-[11px] font-mono tabular-nums"></span>
+            </div>
+            <div data-role="port-sync-detail" class="text-[11px] text-[#475569] leading-snug"></div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-act="ports-from-rule" type="button" class="px-2 py-1 text-[11px] font-medium bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9] rounded whitespace-nowrap" title="Work backwards from this substitution's exiting tree branches to set the parent tile's ports">Parent ← Rule</button>
+              <button data-act="ports-to-children" type="button" class="px-2 py-1 text-[11px] font-medium bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9] rounded whitespace-nowrap" title="Snap child tile edge ports to match this parent tile's enlarged boundary ports">Children ← Parent</button>
+            </div>
+            <button data-act="ports-backprop-all" type="button" class="w-full px-2 py-1 text-[11px] font-medium bg-white border border-[#93C5FD] text-[#1D4ED8] hover:bg-[#EFF6FF] rounded whitespace-nowrap" title="Run a topological backward pass from every substitution rule to derive where parent tree branches hit">Back-Propagate All Rules</button>
+          </div>
         </div>
 
         <!-- Selected Tile Manipulation -->
@@ -224,6 +246,7 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
   const ghostToggleEl = container.querySelector('[data-role="ghost-toggle"]');
   const treeToggleEl = container.querySelector('[data-role="tree-toggle"]');
   const curveToggleEl = container.querySelector('[data-role="curve-toggle"]');
+  const edgeVecToggleEl = container.querySelector('[data-role="edgevec-toggle"]');
   const zoomLabelEl = container.querySelector('[data-role="zoom-label"]');
   const lambdaReadoutEl = container.querySelector('[data-role="lambda-readout"]');
   const lambdaInputEl = container.querySelector('[data-role="lambda-input"]');
@@ -232,6 +255,9 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
   const offGridBannerEl = container.querySelector('[data-role="offgrid-banner"]');
   const offGridTextEl = container.querySelector('[data-role="offgrid-text"]');
   const overlapSummaryEl = container.querySelector('[data-role="overlap-summary"]');
+  const portSyncBoxEl = container.querySelector('[data-role="port-sync-box"]');
+  const portSyncStatusEl = container.querySelector('[data-role="port-sync-status"]');
+  const portSyncDetailEl = container.querySelector('[data-role="port-sync-detail"]');
   const selCountEl = container.querySelector('[data-role="sel-count"]');
   const calibBannerEl = container.querySelector('[data-role="calib-banner"]');
   const calibTextEl = container.querySelector('[data-role="calib-text"]');
@@ -475,17 +501,68 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
         alpha: 0.85,
       });
 
-      if (s.subsEditor.showTreeOverlay !== false && parentTile?.tree?.ports?.length) {
+      if (s.subsEditor.showTreeOverlay !== false && parentTile) {
+        const portAlign = analyzeRulePortAlignment(
+          parentTile,
+          s.rules[parentTile.id],
+          s.tiles,
+          s.inflation,
+          n
+        );
         const scale = s.inflation?.scale || 2;
         const angleRad = s.inflation?.angleRad || 0;
+        const items =
+          portAlign.parentPorts.length > 0
+            ? portAlign.parentPorts
+            : (parentTile.tree?.ports || []).map((port) => ({
+                port,
+                worldPt: transformCartesianPoint(
+                  getTilePortCartesian(parentTile, port, n),
+                  { x: 0, y: 0 },
+                  scale,
+                  angleRad,
+                  false
+                ),
+                matched: true,
+                nearestExitOnSameEdge: null,
+              }));
+
         ctx.save();
-        for (const port of parentTile.tree.ports) {
-          const basePort = getTilePortCartesian(parentTile, port, n);
-          const worldPort = transformCartesianPoint(basePort, { x: 0, y: 0 }, scale, angleRad, false);
-          const sp = camera.worldToScreen(worldPort);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.strokeStyle = '#047857';
-          ctx.lineWidth = 2;
+        // Draw dashed amber gap connectors & rings for misaligned / unmatched boundary exits
+        for (const item of items) {
+          if (!item.matched && item.nearestExitOnSameEdge) {
+            const pA = camera.worldToScreen(item.worldPt);
+            const pB = camera.worldToScreen(item.nearestExitOnSameEdge.worldPt);
+            ctx.save();
+            ctx.strokeStyle = '#D97706';
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(pA.x, pA.y);
+            ctx.lineTo(pB.x, pB.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        for (const ex of portAlign.boundaryExits) {
+          if (ex.matchedParent) continue;
+          const sp = camera.worldToScreen(ex.worldPt);
+          ctx.save();
+          ctx.strokeStyle = '#0D9488';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([2.5, 2]);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 6.2, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Draw enlarged parent port target diamonds (emerald = aligned, amber = off-center)
+        for (const item of items) {
+          const sp = camera.worldToScreen(item.worldPt);
+          const isWarn = portAlign.hasRuleTree && !item.matched;
+          ctx.fillStyle = isWarn ? '#FEF3C7' : '#FFFFFF';
+          ctx.strokeStyle = isWarn ? '#D97706' : '#047857';
+          ctx.lineWidth = isWarn ? 2.2 : 2;
           ctx.beginPath();
           ctx.moveTo(sp.x, sp.y - 6);
           ctx.lineTo(sp.x + 6, sp.y);
@@ -512,6 +589,31 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
       });
     }
 
+    // Optional cyclotomic edge-defining vectors on every placed tile
+    if (s.subsEditor.showEdgeVectors && placements.length > 0) {
+      for (const pl of placements) {
+        const tile = tileMap.get(pl.tileId);
+        if (!tile || !tile.vertices || tile.vertices.length < 2) continue;
+        const verts = getPlacementCartesian(pl, tileMap, n);
+        drawTileEdgeVectorsCanvas(
+          ctx,
+          {
+            baseCycVerts: tile.vertices,
+            worldVerts: verts,
+            rotSteps: pl.rotation || 0,
+            reflected: !!pl.reflected,
+            scale: 1,
+            minEdgePx: 22,
+            showStepBreakdown: true,
+            showLabels: true,
+            compact: true,
+          },
+          camera,
+          n
+        );
+      }
+    }
+
     // Draw live tree branches, stitched offset curve loops, directed paths, and vertex-collision markers
     const showTreeOverlay = s.subsEditor.showTreeOverlay !== false;
     const showCurveOverlay = s.subsEditor.showCurveOverlay !== false;
@@ -522,8 +624,9 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
           : placements;
       if (livePlacements.length > 0) {
         const ex = s.explorer;
+        const snip = ex.snipBoundaryEnds !== false;
         const { instances } = expandSubstitutions(livePlacements, s.tiles, s.rules, s.inflation, 0, n);
-        const treeRes = buildTreeAndContours(instances, n, ex.offsetWidth);
+        const treeRes = buildTreeAndContours(instances, n, ex.offsetWidth, { snipBoundaryEnds: snip });
         const pathRes = buildDirectedPaths(instances, n);
         const hasTree = treeRes.edges.length > 0;
         const hasPaths = pathRes.chains.length > 0;
@@ -556,6 +659,25 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
             ctx.lineJoin = 'round';
             for (const loop of treeRes.loops) {
               drawCurveLoopCanvas(ctx, loop.points, loop.closed, ex.bezierSmooth, ex.bezierTension, w2s);
+            }
+            ctx.restore();
+          }
+
+          // In Seed Patch mode, visually mark exiting boundary branches (warn if > 1 or unmatched interior)
+          if (s.subsEditor.mode === 'patch' && treeRes.topology?.exitingBranches?.length > 0) {
+            const topo = treeRes.topology;
+            const warnMultiple = topo.exteriorExitCount > 1;
+            ctx.save();
+            for (const exBr of topo.exitingBranches) {
+              const sp = w2s(exBr);
+              const isWarn = !exBr.isExterior || warnMultiple;
+              ctx.strokeStyle = isWarn ? '#D97706' : '#047857';
+              ctx.fillStyle = isWarn ? 'rgba(217,119,6,0.22)' : 'rgba(4,120,87,0.18)';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(sp.x, sp.y, isWarn ? 7.5 : 5.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
             }
             ctx.restore();
           }
@@ -695,7 +817,9 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
           vertices: verts,
         },
       ];
-      treeRes = buildTreeAndContours(singleInst, n, ex.offsetWidth);
+      treeRes = buildTreeAndContours(singleInst, n, ex.offsetWidth, {
+        snipBoundaryEnds: ex.snipBoundaryEnds !== false,
+      });
     }
 
     const fitPts = verts.slice();
@@ -738,6 +862,22 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
       alpha: 0.94,
       showOrientationMark: true,
     });
+
+    if (s.subsEditor.showEdgeVectors && parentTile.vertices?.length >= 2) {
+      drawTileEdgeVectorsCanvas(
+        ctx,
+        {
+          baseCycVerts: parentTile.vertices,
+          worldVerts: verts,
+          minEdgePx: 14,
+          showStepBreakdown: true,
+          showLabels: true,
+          compact: true,
+        },
+        parentCam,
+        n
+      );
+    }
 
     const w2s = (p) => parentCam.worldToScreen(p);
 
@@ -857,6 +997,7 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
     ghostToggleEl.checked = !!s.subsEditor.showTargetGhost;
     treeToggleEl.checked = s.subsEditor.showTreeOverlay !== false;
     curveToggleEl.checked = s.subsEditor.showCurveOverlay !== false;
+    edgeVecToggleEl.checked = !!s.subsEditor.showEdgeVectors;
 
     lambdaReadoutEl.textContent = s.inflation?.label || `${(s.inflation?.scale || 2).toFixed(4)}`;
     if (document.activeElement !== lambdaInputEl) {
@@ -895,13 +1036,24 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
       calibBannerEl.classList.add('hidden');
     }
 
-    // Overlap, edge pattern & live curve topology summary
+    // Overlap, edge pattern & live curve / seed-patch topology summary
     let curveStatusHtml = '';
-    if ((s.subsEditor.showTreeOverlay !== false || s.subsEditor.showCurveOverlay !== false) && placements.length > 0) {
+    let seedPatchWarningsHtml = '';
+    const needTopologyEval =
+      placements.length > 0 &&
+      (s.subsEditor.mode === 'patch' ||
+        s.subsEditor.showTreeOverlay !== false ||
+        s.subsEditor.showCurveOverlay !== false);
+
+    if (needTopologyEval) {
+      const snip = s.explorer.snipBoundaryEnds !== false;
       const { instances } = expandSubstitutions(placements, s.tiles, s.rules, s.inflation, 0, n);
-      const treeRes = buildTreeAndContours(instances, n, s.explorer.offsetWidth);
+      const treeRes = buildTreeAndContours(instances, n, s.explorer.offsetWidth, {
+        snipBoundaryEnds: snip,
+      });
       const pathRes = buildDirectedPaths(instances, n);
       const colErrs = treeRes.collisions.filter((c) => c.severity === 'error').length;
+
       if (treeRes.edges.length > 0 || pathRes.chains.length > 0) {
         const loopCount = treeRes.loops.length + pathRes.chains.length;
         curveStatusHtml = `
@@ -910,6 +1062,57 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
             <span class="font-mono text-[#6D28D9]">${loopCount} curve${loopCount === 1 ? '' : 's'}</span>
           </div>
         `;
+      }
+
+      if (s.subsEditor.mode === 'patch' && treeRes.edges.length > 0 && treeRes.topology) {
+        const topo = treeRes.topology;
+        const warnings = [];
+
+        if (topo.exteriorExitCount > 1) {
+          warnings.push(
+            `▲ ${topo.exteriorExitCount} branches exit the seed patch (keep 1 exiting branch so snipping yields a single curve with 2 ends).`
+          );
+        }
+        if (topo.interiorUnmatchedCount > 0) {
+          warnings.push(
+            `▲ ${topo.interiorUnmatchedCount} interior branch${topo.interiorUnmatchedCount === 1 ? ' stops' : 'es stop'} at a neighbor edge without connecting.`
+          );
+        }
+        if (topo.components > 1) {
+          warnings.push(
+            `▲ Tree is disconnected (${topo.components} separate components) — not simply connected.`
+          );
+        }
+        if (topo.cycles > 0) {
+          warnings.push(
+            `▲ Tree contains ${topo.cycles} closed cycle${topo.cycles === 1 ? '' : 's'} — not simply connected.`
+          );
+        }
+        if (topo.unbranchedTileCount > 0) {
+          warnings.push(
+            `▲ ${topo.unbranchedTileCount} seed tile${topo.unbranchedTileCount === 1 ? ' has' : 's have'} no tree branches.`
+          );
+        }
+
+        if (warnings.length > 0) {
+          seedPatchWarningsHtml = `
+            <div class="mt-2 p-2 rounded border border-[#F59E0B]/70 bg-[#FFFBEB] space-y-1 text-[11px] text-[#92400E] leading-snug">
+              ${warnings.map((w) => `<div class="font-medium">${w}</div>`).join('')}
+            </div>
+          `;
+        } else if (topo.isSimplyConnected && topo.exteriorExitCount === 1) {
+          seedPatchWarningsHtml = `
+            <div class="mt-2 p-2 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-[11px] text-[#065F46] font-medium leading-snug">
+              ✓ Simply connected tree · 1 exiting branch → single curve with 2 snipped ends.
+            </div>
+          `;
+        } else if (topo.isSimplyConnected && topo.exteriorExitCount === 0) {
+          seedPatchWarningsHtml = `
+            <div class="mt-2 p-2 rounded border border-[#CBD5E1] bg-white text-[11px] text-[#475569] leading-snug">
+              Simply connected tree · 0 exiting branches (forms 1 closed loop).
+            </div>
+          `;
+        }
       }
     }
 
@@ -924,10 +1127,53 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
         </div>
         ${curveStatusHtml}
       `;
+
+      const portAlign = analyzeRulePortAlignment(
+        parentTile,
+        s.rules[parentTile.id],
+        s.tiles,
+        s.inflation,
+        n
+      );
+      if (portAlign.hasRuleTree) {
+        portSyncBoxEl.classList.remove('hidden');
+        const customParentPorts = (parentTile.tree?.ports || []).filter(
+          (p) => p.type !== 'vertex' && Math.abs(getTilePortT(p) - 0.5) > 1e-4
+        );
+        if (portAlign.misalignedCount === 0 && portAlign.unmatchedExitCount === 0) {
+          portSyncStatusEl.innerHTML = `<span class="text-[#047857]">✓ ${portAlign.alignedCount} aligned</span>`;
+          portSyncDetailEl.textContent =
+            customParentPorts.length > 0
+              ? `Custom edge ports: ${customParentPorts.map((p) => `#${p.index} @ ${getTilePortT(p).toFixed(3)}`).join(', ')}`
+              : 'Parent ports match exiting substitution branches.';
+        } else {
+          const parts = [];
+          if (portAlign.misalignedCount > 0) {
+            parts.push(`${portAlign.misalignedCount} off-center`);
+          }
+          if (portAlign.unmatchedExitCount > 0 && portAlign.parentPorts.length === 0) {
+            parts.push(`${portAlign.unmatchedExitCount} exit${portAlign.unmatchedExitCount === 1 ? '' : 's'} to derive`);
+          }
+          portSyncStatusEl.innerHTML = `<span class="text-[#B45309] font-medium">▲ ${parts.join(' · ') || 'mismatch'}</span>`;
+          if (portAlign.childAlignments.length > 0 && !portAlign.childAlignments.some((a) => a.conflict)) {
+            const preview = portAlign.childAlignments
+              .map((a) => `${a.childTileName} e#${a.edgeIndex} → ${a.targetT.toFixed(3)}`)
+              .join(', ');
+            portSyncDetailEl.textContent = `Work backwards (Parent ← Rule) or align child: ${preview}.`;
+          } else {
+            portSyncDetailEl.textContent =
+              'Derive parent ports backwards from this rule’s boundary exits, or align child edges to parent.';
+          }
+        }
+      } else {
+        portSyncBoxEl.classList.add('hidden');
+      }
     } else {
+      portSyncBoxEl.classList.add('hidden');
       overlapSummaryEl.innerHTML = `
         <div class="text-[11px] text-[#64748B] pt-1">Seed patch feeds Phase 3 iteration depth 0.</div>
         ${curveStatusHtml}
+        ${seedPatchWarningsHtml}
       `;
     }
 
@@ -1218,6 +1464,12 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
     });
   });
 
+  edgeVecToggleEl.addEventListener('change', () => {
+    store.mutate((s) => {
+      s.subsEditor.showEdgeVectors = edgeVecToggleEl.checked;
+    });
+  });
+
   parentPreviewToggleBtn.addEventListener('click', () => {
     parentPreviewCollapsed = !parentPreviewCollapsed;
     renderParentPreview();
@@ -1363,6 +1615,73 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
       store.toast(msg);
     } else {
       store.toast('No nearby exact lattice vertex found for remaining off-grid tiles', 'warning');
+    }
+  });
+
+  container.querySelector('[data-act="ports-from-rule"]').addEventListener('click', () => {
+    const parentTile = store.getActiveTile();
+    if (!parentTile) return;
+    let res = null;
+    store.mutate(
+      (s) => {
+        const t = s.tiles.find((x) => x.id === parentTile.id);
+        if (!t) return;
+        res = applyParentPortsFromRule(t, s.rules[t.id], s.tiles, s.inflation, s.n);
+      },
+      { history: true }
+    );
+    if (res && res.changed) {
+      const offCenter = res.ports.filter((p) => p.type !== 'vertex' && typeof p.t === 'number');
+      const note =
+        offCenter.length > 0
+          ? ` (${offCenter.map((p) => `edge #${p.index} → ${p.t.toFixed(4)}`).join(', ')})`
+          : '';
+      store.toast(`Derived ${res.portCount} port${res.portCount === 1 ? '' : 's'} on ${parentTile.name}${note}`);
+    } else if (res && res.portCount > 0) {
+      store.toast(`${parentTile.name} ports already match this substitution rule`);
+    } else {
+      store.toast('No exiting boundary branches found on the enlarged target outline', 'warning');
+    }
+  });
+
+  container.querySelector('[data-act="ports-to-children"]').addEventListener('click', () => {
+    const parentTile = store.getActiveTile();
+    if (!parentTile) return;
+    let res = null;
+    store.mutate(
+      (s) => {
+        const t = s.tiles.find((x) => x.id === parentTile.id);
+        if (!t) return;
+        res = applyChildPortsFromParent(t, s.rules[t.id], s.tiles, s.inflation, s.n);
+      },
+      { history: true }
+    );
+    if (res && res.updated.length > 0) {
+      const desc = res.updated
+        .map((u) => `${u.childTileName} edge #${u.edgeIndex} → ${u.newT.toFixed(4)}`)
+        .join(', ');
+      store.toast(`Aligned ${desc}`);
+    } else if (res && res.conflicts.length > 0) {
+      const names = res.conflicts.map((c) => c.childTileName).join(', ');
+      store.toast(`Conflicting positions on ${names} — duplicate the child tile into a variant first`, 'warning');
+    } else {
+      store.toast('All child edge ports already match the enlarged parent boundary');
+    }
+  });
+
+  container.querySelector('[data-act="ports-backprop-all"]').addEventListener('click', () => {
+    let res = null;
+    store.mutate(
+      (s) => {
+        res = backPropagateAllRulePorts(s.tiles, s.rules, s.inflation, s.n);
+      },
+      { history: true }
+    );
+    if (res && res.updatedTiles.length > 0) {
+      const names = res.updatedTiles.map((u) => u.name).join(', ');
+      store.toast(`Back-propagated ports on ${res.updatedTiles.length} tile${res.updatedTiles.length === 1 ? '' : 's'}: ${names}`);
+    } else {
+      store.toast('All parent tile ports already match their substitution rules');
     }
   });
 

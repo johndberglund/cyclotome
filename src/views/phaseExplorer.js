@@ -17,16 +17,19 @@ import {
   pointInPolygonCart,
 } from '../math/cyclotomic.js';
 import {
+  applyParentPortsFromRule,
   buildDirectedPaths,
   expandSubstitutions,
   getTileBaseCartesian,
   getTileCenterCartesian,
   getTilePortCartesian,
+  getTilePortT,
 } from '../engine/substitution.js';
 import { buildTreeAndContours, drawCurveLoopCanvas } from '../engine/treeTracer.js';
 import {
   CanvasCamera,
   drawDraftingBackdrop,
+  drawTileEdgeVectorsCanvas,
   drawTileShapeCanvas,
   renderTileThumbnail,
 } from '../canvas/viewport.js';
@@ -127,8 +130,12 @@ export function mountPhaseExplorer(container, store) {
             <input id="offset-w-range" data-role="offset-w-range" type="range" min="0.04" max="0.40" step="0.01" class="w-full draft-range" />
           </div>
 
-          <!-- Bezier Smoothness -->
+          <!-- Bezier Smoothness & Boundary Snipping -->
           <div class="space-y-2 pt-1">
+            <label class="flex items-center justify-between text-xs text-[#334155] cursor-pointer select-none">
+              <span>Snip Boundary Ends</span>
+              <input data-layer="snipBoundaryEnds" type="checkbox" class="rounded border-[#CBD5E1]" />
+            </label>
             <label class="flex items-center justify-between text-xs text-[#334155] cursor-pointer select-none">
               <span>Bezier Curve Smoothing</span>
               <input data-role="bezier-toggle" type="checkbox" class="rounded border-[#CBD5E1]" />
@@ -173,6 +180,10 @@ export function mountPhaseExplorer(container, store) {
             <input data-layer="showOrientationMarks" type="checkbox" class="rounded border-[#CBD5E1]" />
           </label>
           <label class="flex items-center justify-between text-[#334155] cursor-pointer select-none">
+            <span>Edge Vectors</span>
+            <input data-layer="showEdgeVectors" type="checkbox" class="rounded border-[#CBD5E1]" />
+          </label>
+          <label class="flex items-center justify-between text-[#334155] cursor-pointer select-none">
             <span>Vertex Collision Markers</span>
             <input data-layer="showCollisions" type="checkbox" class="rounded border-[#CBD5E1]" />
           </label>
@@ -214,6 +225,7 @@ export function mountPhaseExplorer(container, store) {
   let panStart = { x: 0, y: 0 };
   let panMoved = false;
   let hoveredPort = null;
+  let draggingEdgePort = null; // { tileId, edgeIndex, startX, startY, moved, recordedHistory }
 
   function recomputeGeometry(state) {
     const { instances, capped, reachedDepth } = expandSubstitutions(
@@ -227,8 +239,10 @@ export function mountPhaseExplorer(container, store) {
 
     const treeRes =
       state.explorer.curveMode === 'tree' || state.explorer.curveMode === 'both'
-        ? buildTreeAndContours(instances, state.n, state.explorer.offsetWidth)
-        : { nodeCount: 0, edges: [], loops: [], collisions: [] };
+        ? buildTreeAndContours(instances, state.n, state.explorer.offsetWidth, {
+            snipBoundaryEnds: state.explorer.snipBoundaryEnds !== false,
+          })
+        : { nodeCount: 0, edges: [], loops: [], collisions: [], topology: null };
 
     const pathRes =
       state.explorer.curveMode === 'path' || state.explorer.curveMode === 'both'
@@ -269,13 +283,20 @@ export function mountPhaseExplorer(container, store) {
     });
     if (verts.length >= 2) {
       const edgeCount = verts.length === 2 ? 1 : verts.length;
+      const tilePorts = tile.tree?.ports || [];
       for (let i = 0; i < edgeCount; i++) {
+        const activeEdgePort = tilePorts.find((p) => p.type !== 'vertex' && p.index === i);
         const midCyc = cycAverage([verts[i], verts[(i + 1) % verts.length]], n);
+        const t = activeEdgePort ? getTilePortT(activeEdgePort) : 0.5;
+        const cart = activeEdgePort
+          ? getTilePortCartesian(tile, activeEdgePort, n)
+          : cycToCartesian(midCyc, n);
         anchors.push({
           type: 'midpoint',
           index: i,
+          t,
           cyc: midCyc,
-          cart: cycToCartesian(midCyc, n),
+          cart,
         });
       }
     }
@@ -309,6 +330,22 @@ export function mountPhaseExplorer(container, store) {
       showOrientationMark: !!tile.showOrientationMark,
     });
 
+    if (s.explorer.showEdgeVectors && tile.vertices?.length >= 2) {
+      drawTileEdgeVectorsCanvas(
+        ctx,
+        {
+          baseCycVerts: tile.vertices,
+          worldVerts: verts,
+          minEdgePx: 16,
+          showStepBreakdown: true,
+          showLabels: true,
+          compact: false,
+        },
+        tileCam,
+        s.n
+      );
+    }
+
     const mode = s.explorer.editDecorationMode;
     const centerCart = getTileCenterCartesian(tile, s.n);
     const sCenter = tileCam.worldToScreen(centerCart);
@@ -334,19 +371,33 @@ export function mountPhaseExplorer(container, store) {
       ctx.fill();
       ctx.restore();
 
-      // Draw clickable vertex & midpoint port toggles
+      // Draw clickable vertex & edge port toggles (plus subtle midpoint tick if an edge port is off-center)
       const anchors = getTileEditorAnchors(tile, s.n).filter((a) => a.type !== 'center');
       for (const anc of anchors) {
-        const isActive = ports.some((p) => p.type === anc.type && p.index === anc.index);
+        const activePort = ports.find((p) => p.type === anc.type && p.index === anc.index);
+        const isActive = !!activePort;
+        const isOffCenter = isActive && anc.type !== 'vertex' && Math.abs(getTilePortT(activePort) - 0.5) > 1e-4;
+        const isDragging = draggingEdgePort && anc.type !== 'vertex' && draggingEdgePort.edgeIndex === anc.index;
         const isHov = hoveredPort && hoveredPort.type === anc.type && hoveredPort.index === anc.index;
+
+        if (isOffCenter) {
+          const midSp = tileCam.worldToScreen(cycToCartesian(anc.cyc, s.n));
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(midSp.x, midSp.y, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#CBD5E1';
+          ctx.fill();
+          ctx.restore();
+        }
+
         const sp = tileCam.worldToScreen(anc.cart);
         ctx.save();
         ctx.beginPath();
-        ctx.arc(sp.x, sp.y, isActive || isHov ? 6.5 : 5, 0, Math.PI * 2);
-        ctx.fillStyle = isActive ? '#047857' : '#FFFFFF';
+        ctx.arc(sp.x, sp.y, isActive || isHov || isDragging ? 6.5 : 5, 0, Math.PI * 2);
+        ctx.fillStyle = isDragging ? '#1D4ED8' : isActive ? '#047857' : '#FFFFFF';
         ctx.fill();
-        ctx.lineWidth = isHov ? 2.2 : 1.5;
-        ctx.strokeStyle = isActive ? '#FFFFFF' : isHov ? '#1D4ED8' : '#64748B';
+        ctx.lineWidth = isHov || isDragging ? 2.2 : 1.5;
+        ctx.strokeStyle = isActive || isDragging ? '#FFFFFF' : isHov ? '#1D4ED8' : '#64748B';
         ctx.stroke();
         ctx.restore();
       }
@@ -424,6 +475,30 @@ export function mountPhaseExplorer(container, store) {
           showOrientationMark: ex.showOrientationMarks,
           reflected: inst.reflected,
         });
+      }
+    }
+
+    // 1b. Optional cyclotomic edge-defining vectors on tiles (auto-skipped for tiny edges when zoomed out)
+    if (ex.showEdgeVectors && instances.length > 0) {
+      for (const inst of instances) {
+        if (!inst.tile?.vertices || inst.tile.vertices.length < 2) continue;
+        drawTileEdgeVectorsCanvas(
+          ctx,
+          {
+            baseCycVerts: inst.tile.vertices,
+            worldVerts: inst.vertices,
+            rotSteps: inst.rotSteps ?? 0,
+            reflected: !!inst.reflected,
+            scale: inst.scale ?? 1,
+            angleRad: inst.angleRad,
+            minEdgePx: 28,
+            showStepBreakdown: true,
+            showLabels: true,
+            compact: true,
+          },
+          mainCam,
+          s.n
+        );
       }
     }
 
@@ -537,7 +612,8 @@ export function mountPhaseExplorer(container, store) {
     tensionValEl.textContent = ex.bezierTension.toFixed(2);
 
     container.querySelectorAll('[data-layer]').forEach((chk) => {
-      chk.checked = !!ex[chk.dataset.layer];
+      const key = chk.dataset.layer;
+      chk.checked = key === 'snipBoundaryEnds' ? ex.snipBoundaryEnds !== false : !!ex[key];
     });
 
     // Ink swatches
@@ -583,25 +659,64 @@ export function mountPhaseExplorer(container, store) {
     // Decorator sub-controls
     tileHintEl.textContent =
       ex.editDecorationMode === 'tree'
-        ? 'Click vertices or edge midpoints to toggle tree branches'
+        ? 'Click vertices/edges to toggle · drag active edge ports to slide along edge'
         : 'Click vertices, midpoints, or center to append directed path points';
 
     if (activeTile) {
       if (ex.editDecorationMode === 'tree') {
         const ports = activeTile.tree?.ports || [];
+        const edgePorts = ports.filter((p) => p.type !== 'vertex');
+        const hasRule = (s.rules?.[activeTile.id]?.placements?.length || 0) > 0;
+        const edgeRowsHtml =
+          edgePorts.length > 0
+            ? `
+              <div class="pt-2 border-t border-[#E2E8F0] space-y-2">
+                <div class="text-[11px] font-semibold text-[#0F172A]">Edge Port Positions</div>
+                ${edgePorts
+                  .map((p) => {
+                    const t = getTilePortT(p);
+                    const offCenter = Math.abs(t - 0.5) > 1e-4;
+                    return `
+                      <div class="space-y-1 bg-white border border-[#E2E8F0] rounded p-2">
+                        <div class="flex items-center justify-between text-[11px]">
+                          <span class="font-medium text-[#334155]">Edge #${p.index}</span>
+                          <div class="flex items-center gap-1.5">
+                            <span class="font-mono tabular-nums ${offCenter ? 'text-[#1D4ED8] font-semibold' : 'text-[#475569]'}">t = ${t.toFixed(4)}</span>
+                            ${
+                              offCenter
+                                ? `<button data-reset-t="${p.index}" type="button" class="px-1.5 py-0.5 text-[10px] bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155] rounded">1/2</button>`
+                                : ''
+                            }
+                          </div>
+                        </div>
+                        <input data-edge-t="${p.index}" type="range" min="0.02" max="0.98" step="0.002" value="${t.toFixed(4)}" class="w-full draft-range" />
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            `
+            : '';
+
         decoratorControlsEl.innerHTML = `
           <div class="flex items-center justify-between">
             <span class="font-semibold text-[#0F172A]">${activeTile.name}</span>
             <span class="font-mono text-[#047857]">${ports.length} branch${ports.length === 1 ? '' : 'es'}</span>
           </div>
           <p class="text-[11px] text-[#475569] leading-relaxed">
-            Branches connect from the tile hub to selected boundary ports. Midpoint ports offset ±w/2 along the edge; vertex ports offset perpendicular to the angle bisector.
+            Branches connect from the tile hub to boundary ports. Drag any green edge port along its edge, or derive exact positions backwards from the tile's substitution rule.
           </p>
           <div class="grid grid-cols-2 gap-1.5 pt-1">
             <button data-tact="all-mids" class="px-2 py-1.5 bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] rounded font-medium whitespace-nowrap">All Midpoints</button>
             <button data-tact="all-verts" class="px-2 py-1.5 bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] rounded font-medium whitespace-nowrap">All Vertices</button>
+            ${
+              hasRule
+                ? `<button data-tact="from-rule" class="col-span-2 px-2 py-1.5 bg-white border border-[#93C5FD] text-[#1D4ED8] hover:bg-[#EFF6FF] rounded font-medium whitespace-nowrap">Derive Ports from Rule</button>`
+                : ''
+            }
             <button data-tact="clear-ports" class="col-span-2 px-2 py-1.5 bg-white border border-[#CBD5E1] text-[#DC2626] hover:bg-[#FEF2F2] rounded font-medium whitespace-nowrap">Clear Tile Branches</button>
           </div>
+          ${edgeRowsHtml}
         `;
         decoratorControlsEl.querySelector('[data-tact="all-mids"]').addEventListener('click', () => {
           store.mutate(
@@ -630,6 +745,27 @@ export function mountPhaseExplorer(container, store) {
             { history: true }
           );
         });
+        const fromRuleBtn = decoratorControlsEl.querySelector('[data-tact="from-rule"]');
+        if (fromRuleBtn) {
+          fromRuleBtn.addEventListener('click', () => {
+            let res = null;
+            store.mutate(
+              (st) => {
+                const t = st.tiles.find((x) => x.id === activeTile.id);
+                if (!t) return;
+                res = applyParentPortsFromRule(t, st.rules[t.id], st.tiles, st.inflation, st.n);
+              },
+              { history: true }
+            );
+            if (res && res.changed) {
+              store.toast(`Derived ${res.portCount} port${res.portCount === 1 ? '' : 's'} on ${activeTile.name} from its rule`);
+            } else if (res && res.portCount > 0) {
+              store.toast(`${activeTile.name} ports already match its substitution rule`);
+            } else {
+              store.toast('No boundary exits found in this tile’s substitution rule', 'warning');
+            }
+          });
+        }
         decoratorControlsEl.querySelector('[data-tact="clear-ports"]').addEventListener('click', () => {
           store.mutate(
             (st) => {
@@ -638,6 +774,21 @@ export function mountPhaseExplorer(container, store) {
             },
             { history: true }
           );
+        });
+        decoratorControlsEl.querySelectorAll('[data-edge-t]').forEach((rng) => {
+          const edgeIdx = parseInt(rng.dataset.edgeT, 10);
+          rng.addEventListener('input', () => {
+            store.setTreePortT(activeTile.id, edgeIdx, parseFloat(rng.value), { history: false });
+          });
+          rng.addEventListener('change', () => {
+            store.setTreePortT(activeTile.id, edgeIdx, parseFloat(rng.value), { history: true });
+          });
+        });
+        decoratorControlsEl.querySelectorAll('[data-reset-t]').forEach((btn) => {
+          const edgeIdx = parseInt(btn.dataset.resetT, 10);
+          btn.addEventListener('click', () => {
+            store.setTreePortT(activeTile.id, edgeIdx, 0.5, { history: true });
+          });
         });
       } else {
         const ptsCount = activeTile.paths?.[0]?.points?.length || 0;
@@ -688,29 +839,77 @@ export function mountPhaseExplorer(container, store) {
     // Topology Diagnostics (never hue-only: always explicit icon + clear text)
     const errs = res.treeRes.collisions.filter((c) => c.severity === 'error');
     const warns = res.treeRes.collisions.filter((c) => c.severity === 'warning');
+    const topo = res.treeRes.topology;
     if (ex.curveMode === 'path') {
       diagBoxEl.innerHTML = `
         <div class="text-[#334155]">✓ Directed path mode active · ${res.pathRes.chains.length} stitched chain${res.pathRes.chains.length === 1 ? '' : 's'}</div>
       `;
-    } else if (errs.length === 0 && warns.length === 0) {
-      diagBoxEl.innerHTML = `
-        <div class="text-[#047857] font-medium">✓ Clean topology — 0 vertex collisions</div>
-        <div class="text-[11px] text-[#475569] font-mono tabular-nums">${res.treeRes.edges.length} tree edges · ${res.treeRes.loops.length} closed loop${res.treeRes.loops.length === 1 ? '' : 's'}</div>
-      `;
     } else {
-      diagBoxEl.innerHTML = `
-        ${
-          errs.length > 0
-            ? `<div class="text-[#DC2626] font-medium">▲ ${errs.length} vertex collision${errs.length === 1 ? '' : 's'} (&gt;2 branches at a corner)</div>`
-            : ''
+      const diagLines = [];
+      if (topo && res.treeRes.edges.length > 0) {
+        if (topo.isSimplyConnected) {
+          diagLines.push(`<div class="text-[#047857] font-medium">✓ Simply connected tree</div>`);
+        } else {
+          if (topo.components > 1) {
+            diagLines.push(
+              `<div class="text-[#DC2626] font-medium">▲ Tree disconnected (${topo.components} components)</div>`
+            );
+          }
+          if (topo.cycles > 0) {
+            diagLines.push(
+              `<div class="text-[#DC2626] font-medium">▲ Tree has ${topo.cycles} cycle${topo.cycles === 1 ? '' : 's'} (not simply connected)</div>`
+            );
+          }
         }
-        ${
-          warns.length > 0
-            ? `<div class="text-[#B45309] font-medium">! ${warns.length} sharp vertex turn${warns.length === 1 ? '' : 's'}</div>`
-            : ''
+
+        if (topo.exteriorExitCount > 1) {
+          diagLines.push(
+            `<div class="text-[#B45309] font-medium">▲ ${topo.exteriorExitCount} branches exit boundary (expected 1)</div>`
+          );
+        } else if (topo.exteriorExitCount === 1) {
+          diagLines.push(
+            `<div class="text-[#047857]">✓ 1 exiting branch${ex.snipBoundaryEnds !== false ? ' (snipped → 2 curve ends)' : ''}</div>`
+          );
         }
-        <p class="text-[11px] text-[#475569]">Toggle corner ports on the left Tile Decorator or switch to edge-midpoint ports to resolve crossings.</p>
-      `;
+
+        if (topo.interiorUnmatchedCount > 0) {
+          diagLines.push(
+            `<div class="text-[#B45309] font-medium">! ${topo.interiorUnmatchedCount} unmatched interior branch${topo.interiorUnmatchedCount === 1 ? '' : 'es'}</div>`
+          );
+        }
+      }
+
+      if (errs.length > 0) {
+        diagLines.push(
+          `<div class="text-[#DC2626] font-medium">▲ ${errs.length} vertex collision${errs.length === 1 ? '' : 's'} (&gt;2 branches at a corner)</div>`
+        );
+      }
+      if (warns.length > 0) {
+        diagLines.push(
+          `<div class="text-[#B45309] font-medium">! ${warns.length} sharp vertex turn${warns.length === 1 ? '' : 's'}</div>`
+        );
+      }
+      if (errs.length === 0 && warns.length === 0 && diagLines.length === 0) {
+        diagLines.push(`<div class="text-[#047857] font-medium">✓ Clean topology — 0 vertex collisions</div>`);
+      }
+
+      const openC = topo?.openCurveCount || 0;
+      const closedC = topo?.closedLoopCount || 0;
+      const curveSummary =
+        openC > 0 && closedC > 0
+          ? `${openC} open · ${closedC} closed`
+          : openC > 0
+            ? `${openC} open curve${openC === 1 ? '' : 's'}`
+            : `${closedC} closed loop${closedC === 1 ? '' : 's'}`;
+      diagLines.push(
+        `<div class="text-[11px] text-[#475569] font-mono tabular-nums">${res.treeRes.edges.length} tree edges · ${curveSummary}</div>`
+      );
+      if (errs.length > 0 || warns.length > 0) {
+        diagLines.push(
+          `<p class="text-[11px] text-[#475569]">Toggle corner ports on the left Tile Decorator or switch to edge-midpoint ports to resolve crossings.</p>`
+        );
+      }
+      diagBoxEl.innerHTML = diagLines.join('');
     }
 
     // Auto-fit when switching preset or iteration depth
@@ -754,12 +953,20 @@ export function mountPhaseExplorer(container, store) {
 
   container.querySelector('[data-iter="dec"]').addEventListener('click', () => {
     store.mutate((s) => {
-      s.explorer.iterationDepth = Math.max(0, s.explorer.iterationDepth - 1);
+      const current = cachedResult?.capped
+        ? Math.min(s.explorer.iterationDepth, cachedResult.reachedDepth)
+        : s.explorer.iterationDepth;
+      s.explorer.iterationDepth = Math.max(0, current - 1);
     });
   });
   container.querySelector('[data-iter="inc"]').addEventListener('click', () => {
-    store.mutate((s) => {
-      s.explorer.iterationDepth = Math.min(5, s.explorer.iterationDepth + 1);
+    const s = store.getState();
+    if (cachedResult?.capped && s.explorer.iterationDepth >= cachedResult.reachedDepth) {
+      store.toast(`Next level exceeds the 25,000-tile cap (max level ${cachedResult.reachedDepth})`);
+      return;
+    }
+    store.mutate((st) => {
+      st.explorer.iterationDepth = Math.min(20, st.explorer.iterationDepth + 1);
     });
   });
 
@@ -819,21 +1026,98 @@ export function mountPhaseExplorer(container, store) {
     return best;
   }
 
+  function snapEdgeFraction(rawT, n) {
+    const t = Math.max(0.01, Math.min(0.99, rawT));
+    const snaps = [0.5, 0.25, 0.75, 1 / 3, 2 / 3];
+    if (n === 5 || n === 10) {
+      const phi = (1 + Math.sqrt(5)) / 2;
+      snaps.push((2 - phi) / 2, 1 - (2 - phi) / 2, 1 / (phi * phi), 1 / phi);
+    }
+    for (const sVal of snaps) {
+      if (Math.abs(t - sVal) < 0.016) return sVal;
+    }
+    return t;
+  }
+
+  tileCanvas.addEventListener('mousedown', (e) => {
+    const s = store.getState();
+    if (s.explorer.editDecorationMode !== 'tree') return;
+    const tile = store.getActiveTile();
+    if (!tile) return;
+    const rect = tileCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const anc = findAnchorNear(sx, sy);
+    if (!anc || anc.type === 'vertex') return;
+    const isActive = (tile.tree?.ports || []).some(
+      (p) => p.type !== 'vertex' && p.index === anc.index
+    );
+    if (isActive) {
+      draggingEdgePort = {
+        tileId: tile.id,
+        edgeIndex: anc.index,
+        startX: sx,
+        startY: sy,
+        moved: false,
+        recordedHistory: false,
+      };
+    }
+  });
+
   tileCanvas.addEventListener('mousemove', (e) => {
     const rect = tileCanvas.getBoundingClientRect();
-    const anc = findAnchorNear(e.clientX - rect.left, e.clientY - rect.top);
-    const changed =
-      (anc?.type !== hoveredPort?.type || anc?.index !== hoveredPort?.index);
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+
+    if (draggingEdgePort) {
+      const s = store.getState();
+      const tile = s.tiles.find((t) => t.id === draggingEdgePort.tileId);
+      if (tile && tile.vertices?.length >= 2) {
+        if (!draggingEdgePort.moved && Math.hypot(sx - draggingEdgePort.startX, sy - draggingEdgePort.startY) >= 4) {
+          draggingEdgePort.moved = true;
+        }
+        if (draggingEdgePort.moved) {
+          const verts = getTileBaseCartesian(tile, s.n);
+          const i0 = draggingEdgePort.edgeIndex % verts.length;
+          const i1 = (i0 + 1) % verts.length;
+          const a = verts[i0];
+          const b = verts[i1];
+          const wPt = tileCam.screenToWorld(sx, sy);
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const l2 = dx * dx + dy * dy;
+          if (l2 > 1e-9) {
+            const rawT = ((wPt.x - a.x) * dx + (wPt.y - a.y) * dy) / l2;
+            const snappedT = snapEdgeFraction(rawT, s.n);
+            store.setTreePortT(tile.id, draggingEdgePort.edgeIndex, snappedT, {
+              history: !draggingEdgePort.recordedHistory,
+            });
+            draggingEdgePort.recordedHistory = true;
+          }
+        }
+      }
+      return;
+    }
+
+    const anc = findAnchorNear(sx, sy);
+    const changed = anc?.type !== hoveredPort?.type || anc?.index !== hoveredPort?.index;
     if (changed) {
       hoveredPort = anc;
       renderTileCanvas();
     }
   });
+
   tileCanvas.addEventListener('mouseleave', () => {
     hoveredPort = null;
-    renderTileCanvas();
+    if (!draggingEdgePort) renderTileCanvas();
   });
+
   tileCanvas.addEventListener('click', (e) => {
+    if (draggingEdgePort && draggingEdgePort.moved) {
+      draggingEdgePort = null;
+      return;
+    }
+    draggingEdgePort = null;
     const rect = tileCanvas.getBoundingClientRect();
     const anc = findAnchorNear(e.clientX - rect.left, e.clientY - rect.top);
     if (!anc) return;
@@ -880,6 +1164,17 @@ export function mountPhaseExplorer(container, store) {
   }
 
   function onMouseUp(e) {
+    if (draggingEdgePort) {
+      if (draggingEdgePort.moved) {
+        // Keep draggingEdgePort briefly until click event fires if pointer released on canvas
+        setTimeout(() => {
+          draggingEdgePort = null;
+          renderTileCanvas();
+        }, 0);
+      } else {
+        draggingEdgePort = null;
+      }
+    }
     if (!isPanning) return;
     isPanning = false;
     mainCanvas.classList.replace('cursor-grabbing', 'cursor-grab');
