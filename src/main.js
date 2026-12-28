@@ -18,8 +18,13 @@ import {
   exportCurveCoordinatesJSON,
   exportProjectJSON,
   exportSubstitutedSVG,
+  exportUserGuidePDF,
   parseImportedJSON,
 } from './io/exporter.js';
+import {
+  exportSubstitutionSheetPDF,
+  exportSubstitutionSheetSVG,
+} from './io/ruleSheetExporter.js';
 import { store } from './state/store.js';
 import { mountPhaseShapes } from './views/phaseShapes.js';
 import { mountPhaseSubs } from './views/phaseSubs.js';
@@ -67,6 +72,14 @@ appRoot.innerHTML = `
           <span>Export Canvas PNG</span>
           <span class="font-mono text-[10px] text-[#64748B]">.png</span>
         </button>
+        <button type="button" data-exp="rules-svg" class="w-full px-3 py-2 text-left text-[#0F172A] hover:bg-[#F1F5F9] flex items-center justify-between">
+          <span>Export Rules Sheet (SVG)</span>
+          <span class="font-mono text-[10px] text-[#64748B]">.svg</span>
+        </button>
+        <button type="button" data-exp="rules-pdf" class="w-full px-3 py-2 text-left text-[#0F172A] hover:bg-[#F1F5F9] flex items-center justify-between">
+          <span>Export Rules Sheet (PDF)</span>
+          <span class="font-mono text-[10px] text-[#64748B]">.pdf</span>
+        </button>
         <div class="my-1 border-t border-[#E2E8F0]"></div>
         <div class="px-3 py-1.5 text-[11px] font-medium text-[#64748B]">Project &amp; Coordinate Files</div>
         <button type="button" data-exp="json-cyc" class="w-full px-3 py-2 text-left text-[#0F172A] hover:bg-[#F1F5F9] flex items-center justify-between">
@@ -85,6 +98,15 @@ appRoot.innerHTML = `
         <button type="button" data-exp="import" class="w-full px-3 py-2 text-left text-[#1D4ED8] font-medium hover:bg-[#EFF6FF] flex items-center justify-between">
           <span>Import Cyclotomic JSON...</span>
           <span class="font-mono text-[10px]">open</span>
+        </button>
+        <div class="my-1 border-t border-[#E2E8F0]"></div>
+        <button
+          type="button"
+          data-exp="guide-pdf"
+          class="w-full px-3 py-2 text-left text-[#0F172A] hover:bg-[#F1F5F9] flex items-center justify-between"
+        >
+          <span>Download User Guide</span>
+          <span class="font-mono text-[10px] text-[#64748B]">.pdf</span>
         </button>
         <div class="my-1 border-t border-[#E2E8F0]"></div>
         <div class="px-3 py-1.5 flex items-center justify-between gap-2">
@@ -299,6 +321,12 @@ exportMenuEl.querySelectorAll('[data-exp]').forEach((btn) => {
       if (exportCanvasPNG(c, `${s.projectId}-plate.png`)) {
         store.toast('Exported canvas PNG plate');
       }
+    } else if (act === 'rules-svg') {
+      exportSubstitutionSheetSVG(s);
+      store.toast('Exported Substitution Rules Sheet (SVG)');
+    } else if (act === 'rules-pdf') {
+      exportSubstitutionSheetPDF(s);
+      store.toast('Exported Substitution Rules Sheet (PDF)');
     } else if (act === 'json-cyc') {
       exportProjectJSON(s, 'cyclotomic');
       store.toast('Saved Cyclotomic JSON project');
@@ -310,6 +338,9 @@ exportMenuEl.querySelectorAll('[data-exp]').forEach((btn) => {
       store.toast('Exported joined curve coordinates JSON');
     } else if (act === 'import') {
       requestImportFile();
+    } else if (act === 'guide-pdf') {
+      exportUserGuidePDF();
+      store.toast('Downloaded Cyclotome User Guide PDF');
     } else if (act === 'undo') {
       store.undo();
     } else if (act === 'redo') {

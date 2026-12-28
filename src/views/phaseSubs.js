@@ -34,9 +34,11 @@ import {
 } from '../math/cyclotomic.js';
 import {
   analyzeRuleOverlaps,
+  analyzeRulePathDirections,
   analyzeRulePortAlignment,
   applyChildPortsFromParent,
   applyParentPortsFromRule,
+  applyRulePathReversals,
   backPropagateAllRulePorts,
   buildDirectedPaths,
   expandSubstitutions,
@@ -49,7 +51,7 @@ import {
   getTilePortT,
   snapPlacementListToExactLattice,
 } from '../engine/substitution.js';
-import { buildTreeAndContours, drawCurveLoopCanvas } from '../engine/treeTracer.js';
+import { buildTreeAndContours, drawCurveArrowsCanvas, drawCurveLoopCanvas } from '../engine/treeTracer.js';
 import {
   CanvasCamera,
   drawDraftingBackdrop,
@@ -181,6 +183,15 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
             <div data-role="offgrid-text" class="text-[11px] font-medium text-[#92400E]"></div>
             <button data-act="snap-all-exact" type="button" class="w-full px-2 py-1 text-xs font-medium bg-white border border-[#F59E0B] text-[#92400E] hover:bg-[#FEF3C7] rounded whitespace-nowrap">Snap All to Exact Lattice</button>
           </div>
+          <div class="pt-2 border-t border-[#E2E8F0] space-y-1">
+            <label class="flex items-center justify-between gap-2 text-xs text-[#0F172A] font-medium cursor-pointer select-none">
+              <span class="whitespace-nowrap">Overhanging Tiles (Merge)</span>
+              <input data-role="overhang-toggle" type="checkbox" class="rounded border-[#CBD5E1]" />
+            </label>
+            <p data-role="overhang-hint" class="hidden text-[11px] text-[#0369A1] leading-snug">
+              Tiles may overhang the target outline; duplicate footprints merge at each iteration.
+            </p>
+          </div>
           <div data-role="overlap-summary" class="text-xs text-[#475569]"></div>
           <div data-role="port-sync-box" class="hidden pt-2 border-t border-[#E2E8F0] space-y-1.5">
             <div class="flex items-center justify-between gap-2">
@@ -193,6 +204,14 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
               <button data-act="ports-to-children" type="button" class="px-2 py-1 text-[11px] font-medium bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9] rounded whitespace-nowrap" title="Snap child tile edge ports to match this parent tile's enlarged boundary ports">Children ← Parent</button>
             </div>
             <button data-act="ports-backprop-all" type="button" class="w-full px-2 py-1 text-[11px] font-medium bg-white border border-[#93C5FD] text-[#1D4ED8] hover:bg-[#EFF6FF] rounded whitespace-nowrap" title="Run a topological backward pass from every substitution rule to derive where parent tree branches hit">Back-Propagate All Rules</button>
+          </div>
+          <div data-role="path-dir-box" class="hidden pt-2 border-t border-[#E2E8F0] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-[#0F172A]">Path Direction Check</span>
+              <span data-role="path-dir-status" class="text-[11px] font-mono tabular-nums"></span>
+            </div>
+            <div data-role="path-dir-detail" class="text-[11px] text-[#475569] leading-snug"></div>
+            <button data-act="fix-path-reversals" type="button" class="hidden w-full px-2 py-1 text-[11px] font-medium bg-[#FFFBEB] border border-[#F59E0B] text-[#92400E] hover:bg-[#FEF3C7] rounded whitespace-nowrap" title="Automatically toggle Path Direction Reversal on child tiles pointing backward">Auto-Fix Path Reversals</button>
           </div>
         </div>
 
@@ -254,10 +273,16 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
   const lambdaStatusEl = container.querySelector('[data-role="lambda-status"]');
   const offGridBannerEl = container.querySelector('[data-role="offgrid-banner"]');
   const offGridTextEl = container.querySelector('[data-role="offgrid-text"]');
+  const overhangToggleEl = container.querySelector('[data-role="overhang-toggle"]');
+  const overhangHintEl = container.querySelector('[data-role="overhang-hint"]');
   const overlapSummaryEl = container.querySelector('[data-role="overlap-summary"]');
   const portSyncBoxEl = container.querySelector('[data-role="port-sync-box"]');
   const portSyncStatusEl = container.querySelector('[data-role="port-sync-status"]');
   const portSyncDetailEl = container.querySelector('[data-role="port-sync-detail"]');
+  const pathDirBoxEl = container.querySelector('[data-role="path-dir-box"]');
+  const pathDirStatusEl = container.querySelector('[data-role="path-dir-status"]');
+  const pathDirDetailEl = container.querySelector('[data-role="path-dir-detail"]');
+  const fixPathRevBtn = container.querySelector('[data-act="fix-path-reversals"]');
   const selCountEl = container.querySelector('[data-role="sel-count"]');
   const calibBannerEl = container.querySelector('[data-role="calib-banner"]');
   const calibTextEl = container.querySelector('[data-role="calib-text"]');
@@ -443,7 +468,12 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
     const placements = getActivePlacements(s);
     const parentTile = store.getActiveTile();
 
-    let overlapInfo = { overlappingUids: new Set(), edgePatterns: [], targetPoly: [] };
+    let overlapInfo = {
+      overlappingUids: new Set(),
+      internalOverlapUids: new Set(),
+      edgePatterns: [],
+      targetPoly: [],
+    };
     if (s.subsEditor.mode === 'rule' && parentTile) {
       overlapInfo = analyzeRuleOverlaps(
         parentTile,
@@ -452,6 +482,8 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
         s.inflation,
         n
       );
+    } else if (s.subsEditor.mode === 'patch' && placements.length > 1) {
+      overlapInfo = analyzeRuleOverlaps(null, { placements }, tileMap, s.inflation, n);
     }
 
     // Draw placed tiles
@@ -462,15 +494,34 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
       if (!tile) continue;
       const verts = getPlacementCartesian(pl, tileMap, n);
       const isSel = selectedSet.has(pl.uid);
-      const isOverlap = s.subsEditor.showOverlapAlerts && overlapInfo.overlappingUids.has(pl.uid);
+      const isInternalCollision =
+        s.subsEditor.showOverlapAlerts && overlapInfo.internalOverlapUids.has(pl.uid);
+      const isBorderCross =
+        s.subsEditor.showOverlapAlerts && overlapInfo.overlappingUids.has(pl.uid);
+
+      let strokeColor = '#334155';
+      let lineWidth = 1.1;
+      let dashed = false;
+      if (isSel) {
+        strokeColor = '#1D4ED8';
+        lineWidth = 2.4;
+      } else if (isInternalCollision) {
+        strokeColor = '#DC2626';
+        lineWidth = 2.0;
+        dashed = true;
+      } else if (isBorderCross) {
+        strokeColor = s.allowOverhangs ? '#0284C7' : '#DC2626';
+        lineWidth = s.allowOverhangs ? 1.6 : 1.8;
+        dashed = true;
+      }
 
       drawTileShapeCanvas(ctx, verts, camera, {
         fill: tile.color || '#DBEAFE',
-        stroke: isSel ? '#1D4ED8' : isOverlap ? '#DC2626' : '#334155',
-        lineWidth: isSel ? 2.4 : isOverlap ? 1.8 : 1.1,
+        stroke: strokeColor,
+        lineWidth,
         alpha: 0.92,
         showOrientationMark: true,
-        dashed: isOverlap && !isSel,
+        dashed,
         reflected: !!pl.reflected,
       });
 
@@ -625,7 +676,15 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
       if (livePlacements.length > 0) {
         const ex = s.explorer;
         const snip = ex.snipBoundaryEnds !== false;
-        const { instances } = expandSubstitutions(livePlacements, s.tiles, s.rules, s.inflation, 0, n);
+        const { instances } = expandSubstitutions(
+          livePlacements,
+          s.tiles,
+          s.rules,
+          s.inflation,
+          0,
+          n,
+          { deduplicate: !!s.allowOverhangs }
+        );
         const treeRes = buildTreeAndContours(instances, n, ex.offsetWidth, { snipBoundaryEnds: snip });
         const pathRes = buildDirectedPaths(instances, n);
         const hasTree = treeRes.edges.length > 0;
@@ -700,15 +759,74 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
         }
 
         if (usePaths && showCurveOverlay) {
-          ctx.save();
-          ctx.strokeStyle = ex.curveColor || '#6D28D9';
-          ctx.lineWidth = Math.max(1.6, Math.min(3.2, camera.zoom * 0.038));
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          for (const chain of pathRes.chains) {
-            drawCurveLoopCanvas(ctx, chain.points, chain.closed, ex.bezierSmooth, ex.bezierTension, w2s);
+          const rulePathCheck =
+            s.subsEditor.mode === 'rule' && parentTile
+              ? analyzeRulePathDirections(
+                  parentTile,
+                  { placements: livePlacements },
+                  s.tiles,
+                  s.rules,
+                  s.inflation,
+                  n
+                )
+              : null;
+          const ink = ex.curveColor || '#6D28D9';
+          const lineW = Math.max(1.6, Math.min(3.2, camera.zoom * 0.038));
+
+          if (rulePathCheck && rulePathCheck.mode === 'multipoint') {
+            // Draw each child tile's own directed path & arrowheads (amber if pointing backward)
+            for (const info of rulePathCheck.placementsInfo) {
+              if (!info.worldPts || info.worldPts.length < 2) continue;
+              const segColor = info.needsReverseToggle ? '#D97706' : ink;
+              ctx.save();
+              ctx.strokeStyle = segColor;
+              ctx.lineWidth = lineW;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              drawCurveLoopCanvas(ctx, info.worldPts, false, ex.bezierSmooth, ex.bezierTension, w2s);
+              ctx.restore();
+              drawCurveArrowsCanvas(ctx, info.worldPts, false, w2s, {
+                color: segColor,
+                mode: 'segment',
+                size: Math.max(5.5, Math.min(8.5, lineW * 2.7)),
+                minSegPx: 10,
+              });
+            }
+          } else {
+            ctx.save();
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = lineW;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            for (const chain of pathRes.chains) {
+              drawCurveLoopCanvas(ctx, chain.points, chain.closed, ex.bezierSmooth, ex.bezierTension, w2s);
+            }
+            ctx.restore();
+            for (const chain of pathRes.chains) {
+              drawCurveArrowsCanvas(ctx, chain.points, chain.closed, w2s, {
+                color: ink,
+                mode: 'segment',
+                size: Math.max(5.5, Math.min(8.5, lineW * 2.7)),
+                minSegPx: 14,
+              });
+            }
+            // Highlight centroid tiles flagged as needing path direction reversal
+            if (rulePathCheck && rulePathCheck.needsToggleUids.length > 0) {
+              ctx.save();
+              for (const info of rulePathCheck.placementsInfo) {
+                if (!info.needsReverseToggle || !info.currentStart) continue;
+                const sp = w2s(info.currentStart);
+                ctx.strokeStyle = '#D97706';
+                ctx.fillStyle = 'rgba(217, 119, 6, 0.22)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(sp.x, sp.y, 9, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
           }
-          ctx.restore();
         }
       }
     }
@@ -937,6 +1055,12 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
           ctx.fill();
         } else if (pts.length >= 2) {
           drawCurveLoopCanvas(ctx, pts, false, ex.bezierSmooth, ex.bezierTension, w2s);
+          drawCurveArrowsCanvas(ctx, pts, false, w2s, {
+            color: ex.curveColor || '#6D28D9',
+            mode: 'segment',
+            size: 5.5,
+            minSegPx: 10,
+          });
           const sEnd = w2s(pts[pts.length - 1]);
           ctx.fillStyle = '#B45309';
           ctx.beginPath();
@@ -998,6 +1122,8 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
     treeToggleEl.checked = s.subsEditor.showTreeOverlay !== false;
     curveToggleEl.checked = s.subsEditor.showCurveOverlay !== false;
     edgeVecToggleEl.checked = !!s.subsEditor.showEdgeVectors;
+    overhangToggleEl.checked = !!s.allowOverhangs;
+    overhangHintEl.classList.toggle('hidden', !s.allowOverhangs);
 
     lambdaReadoutEl.textContent = s.inflation?.label || `${(s.inflation?.scale || 2).toFixed(4)}`;
     if (document.activeElement !== lambdaInputEl) {
@@ -1047,7 +1173,15 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
 
     if (needTopologyEval) {
       const snip = s.explorer.snipBoundaryEnds !== false;
-      const { instances } = expandSubstitutions(placements, s.tiles, s.rules, s.inflation, 0, n);
+      const { instances } = expandSubstitutions(
+        placements,
+        s.tiles,
+        s.rules,
+        s.inflation,
+        0,
+        n,
+        { deduplicate: !!s.allowOverhangs }
+      );
       const treeRes = buildTreeAndContours(instances, n, s.explorer.offsetWidth, {
         snipBoundaryEnds: snip,
       });
@@ -1119,12 +1253,24 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
     if (s.subsEditor.mode === 'rule' && parentTile) {
       const info = analyzeRuleOverlaps(parentTile, s.rules[parentTile.id], tileMap, s.inflation, n);
       const ovCount = info.overlappingUids.size;
+      const intCount = info.internalOverlapUids.size;
       const uniqueLengths = [...new Set(info.edgePatterns.map((e) => e.length.toFixed(3)))];
+      const borderLabel =
+        ovCount === 0
+          ? 'All tiles inside target border'
+          : s.allowOverhangs
+            ? `<span class="text-[#0369A1] font-medium">↗ ${ovCount} overhang${ovCount > 1 ? 's' : ''} permitted</span>`
+            : `<span class="text-[#DC2626] font-medium">▲ ${ovCount} border overlap${ovCount > 1 ? 's' : ''}</span>`;
+      const internalWarnHtml =
+        intCount > 0
+          ? `<div class="text-[11px] text-[#DC2626] font-medium pt-0.5">▲ ${intCount} tiles overlap internally inside this rule</div>`
+          : '';
       overlapSummaryEl.innerHTML = `
         <div class="flex items-center justify-between text-[11px] pt-1">
-          <span>${ovCount === 0 ? 'All tiles inside target border' : `<span class="text-[#DC2626] font-medium">▲ ${ovCount} border overlap${ovCount > 1 ? 's' : ''}</span>`}</span>
+          <span>${borderLabel}</span>
           <span class="font-mono text-[#64748B]">${uniqueLengths.length} edge len${uniqueLengths.length === 1 ? '' : 's'}</span>
         </div>
+        ${internalWarnHtml}
         ${curveStatusHtml}
       `;
 
@@ -1155,7 +1301,10 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
             parts.push(`${portAlign.unmatchedExitCount} exit${portAlign.unmatchedExitCount === 1 ? '' : 's'} to derive`);
           }
           portSyncStatusEl.innerHTML = `<span class="text-[#B45309] font-medium">▲ ${parts.join(' · ') || 'mismatch'}</span>`;
-          if (portAlign.childAlignments.length > 0 && !portAlign.childAlignments.some((a) => a.conflict)) {
+          if (s.allowOverhangs && ovCount > 0) {
+            portSyncDetailEl.textContent =
+              'Overhang Mode active: exiting branches may sit on overhanging child edges rather than the enlarged parent border.';
+          } else if (portAlign.childAlignments.length > 0 && !portAlign.childAlignments.some((a) => a.conflict)) {
             const preview = portAlign.childAlignments
               .map((a) => `${a.childTileName} e#${a.edgeIndex} → ${a.targetT.toFixed(3)}`)
               .join(', ');
@@ -1168,10 +1317,47 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
       } else {
         portSyncBoxEl.classList.add('hidden');
       }
+
+      const pathCheck = analyzeRulePathDirections(
+        parentTile,
+        s.rules[parentTile.id],
+        s.tiles,
+        s.rules,
+        s.inflation,
+        n
+      );
+      if (pathCheck.hasDirectedPaths) {
+        pathDirBoxEl.classList.remove('hidden');
+        if (pathCheck.canAutoFix) {
+          pathDirStatusEl.innerHTML = `<span class="text-[#B45309] font-medium">▲ ${pathCheck.needsToggleUids.length} reversed</span>`;
+          fixPathRevBtn.classList.remove('hidden');
+          fixPathRevBtn.textContent = `Auto-Fix Reversals (#${pathCheck.needsToggleIndices.join(', #')})`;
+        } else if (pathCheck.currentMismatchedSeams > 0) {
+          pathDirStatusEl.innerHTML = `<span class="text-[#B45309] font-medium">▲ ${pathCheck.currentMismatchedSeams} gap${pathCheck.currentMismatchedSeams === 1 ? '' : 's'}</span>`;
+          fixPathRevBtn.classList.add('hidden');
+        } else {
+          pathDirStatusEl.innerHTML = `<span class="text-[#047857]">✓ Aligned</span>`;
+          fixPathRevBtn.classList.add('hidden');
+        }
+        pathDirDetailEl.textContent = pathCheck.summary;
+      } else {
+        pathDirBoxEl.classList.add('hidden');
+      }
     } else {
       portSyncBoxEl.classList.add('hidden');
+      pathDirBoxEl.classList.add('hidden');
+      const patchOv =
+        placements.length > 1
+          ? analyzeRuleOverlaps(null, { placements }, tileMap, s.inflation, n)
+          : { internalOverlapUids: new Set() };
+      const patchIntCount = patchOv.internalOverlapUids.size;
+      const patchIntHtml =
+        patchIntCount > 0
+          ? `<div class="text-[11px] text-[#DC2626] font-medium pt-0.5">▲ ${patchIntCount} seed tiles overlap internally</div>`
+          : '';
       overlapSummaryEl.innerHTML = `
         <div class="text-[11px] text-[#64748B] pt-1">Seed patch feeds Phase 3 iteration depth 0.</div>
+        ${patchIntHtml}
         ${curveStatusHtml}
         ${seedPatchWarningsHtml}
       `;
@@ -1279,15 +1465,21 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
       orderListEl.innerHTML = `<div class="text-xs text-[#64748B] py-4 text-center border border-dashed border-[#CBD5E1] rounded">Drag tiles from the left gallery or click + to start building.</div>`;
     } else {
       const selSet = new Set(s.subsEditor.selectedUids);
+      const revCheck =
+        s.subsEditor.mode === 'rule' && parentTile
+          ? analyzeRulePathDirections(parentTile, s.rules[parentTile.id], s.tiles, s.rules, s.inflation, n)
+          : null;
+      const needsRevSet = new Set(revCheck?.needsToggleUids || []);
       placements.forEach((pl, idx) => {
         const t = tileMap.get(pl.tileId);
         const isSel = selSet.has(pl.uid);
         const isOffGrid = (pl.origin?.denom || 1) > 1;
+        const needsRev = needsRevSet.has(pl.uid);
         const row = document.createElement('div');
         row.className = `flex items-center justify-between gap-2 px-2 py-1.5 rounded border ${
           isSel
             ? 'bg-[#EFF6FF] border-[#93C5FD]'
-            : isOffGrid
+            : isOffGrid || needsRev
               ? 'bg-[#FFFBEB] border-[#F59E0B]/60'
               : 'bg-white border-[#E2E8F0]'
         }`;
@@ -1297,6 +1489,7 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
             <span class="w-2.5 h-2.5 rounded-xs border border-[#94A3B8] shrink-0" style="background:${t?.color || '#DBEAFE'}"></span>
             <span class="truncate text-[#0F172A]">${t?.name || pl.tileId}</span>
             ${isOffGrid ? `<span class="text-[10px] font-medium text-[#B45309] shrink-0" title="Not snapped to exact lattice (denom=${pl.origin.denom})">off-grid</span>` : ''}
+            ${needsRev ? `<span class="text-[10px] font-medium text-[#B45309] shrink-0" title="Points backward — toggle Path Direction Reversal">flip?</span>` : ''}
             <span class="font-mono text-[10px] text-[#64748B] shrink-0">${pl.rotation || 0}ζ${pl.reflected ? '·R' : ''}${pl.reversePath ? '·←' : ''}</span>
           </button>
           <div class="flex items-center gap-0.5 shrink-0">
@@ -1468,6 +1661,21 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
     store.mutate((s) => {
       s.subsEditor.showEdgeVectors = edgeVecToggleEl.checked;
     });
+  });
+
+  overhangToggleEl.addEventListener('change', () => {
+    const enabled = overhangToggleEl.checked;
+    store.mutate(
+      (s) => {
+        s.allowOverhangs = enabled;
+      },
+      { history: true }
+    );
+    store.toast(
+      enabled
+        ? 'Overhang Mode enabled — duplicate footprints merge per iteration'
+        : 'Overhang Mode disabled — standard edge-to-edge rule checking'
+    );
   });
 
   parentPreviewToggleBtn.addEventListener('click', () => {
@@ -1682,6 +1890,33 @@ export function mountPhaseSubs(container, store, onRequestImportFile) {
       store.toast(`Back-propagated ports on ${res.updatedTiles.length} tile${res.updatedTiles.length === 1 ? '' : 's'}: ${names}`);
     } else {
       store.toast('All parent tile ports already match their substitution rules');
+    }
+  });
+
+  fixPathRevBtn.addEventListener('click', () => {
+    const parentTile = store.getActiveTile();
+    if (!parentTile) return;
+    let changed = 0;
+    store.mutate(
+      (s) => {
+        const rule = s.rules[parentTile.id];
+        if (!rule) return;
+        const analysis = analyzeRulePathDirections(
+          parentTile,
+          rule,
+          s.tiles,
+          s.rules,
+          s.inflation,
+          s.n
+        );
+        changed = applyRulePathReversals(rule, analysis).changed;
+      },
+      { history: true }
+    );
+    if (changed > 0) {
+      store.toast(`Toggled path direction reversal on ${changed} placement${changed === 1 ? '' : 's'}`);
+    } else {
+      store.toast('All path directions are already aligned');
     }
   });
 

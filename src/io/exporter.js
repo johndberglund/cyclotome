@@ -11,6 +11,7 @@
 import { cycFromCoeffs, cycToCartesian, cycToUnreducedSteps, cycZero } from '../math/cyclotomic.js';
 import { buildDirectedPaths, expandSubstitutions } from '../engine/substitution.js';
 import { buildTreeAndContours, curveLoopToSvgPath } from '../engine/treeTracer.js';
+import { USER_GUIDE_PDF_BASE64 } from '../data/userGuidePdf.js';
 
 function triggerDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -51,6 +52,7 @@ export function exportProjectJSON(state, format = 'cyclotomic') {
     coordinateFormat: format,
     name: state.projectName,
     n,
+    allowOverhangs: !!state.allowOverhangs,
     inflation:
       format === 'cartesian'
         ? { scale: state.inflation.scale, angleRad: state.inflation.angleRad, label: state.inflation.label }
@@ -97,6 +99,12 @@ export function exportProjectJSON(state, format = 'cyclotomic') {
       reflected: !!pl.reflected,
       reversePath: !!pl.reversePath,
     })),
+    defaultExplorer: state.explorer?.curveMode
+      ? {
+          curveMode: state.explorer.curveMode,
+          iterationDepth: state.explorer.iterationDepth,
+        }
+      : undefined,
   };
 
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -157,7 +165,8 @@ export function exportCurveCoordinatesJSON(state) {
     state.rules,
     state.inflation,
     state.explorer.iterationDepth,
-    state.n
+    state.n,
+    { deduplicate: !!state.allowOverhangs }
   );
 
   const treeRes =
@@ -205,7 +214,8 @@ export function exportSubstitutedSVG(state) {
     state.rules,
     state.inflation,
     ex.iterationDepth,
-    state.n
+    state.n,
+    { deduplicate: !!state.allowOverhangs }
   );
 
   const treeRes =
@@ -408,10 +418,12 @@ export function parseImportedJSON(rawText, currentN) {
         id: data.id || `imported_${Date.now()}`,
         name: data.name || 'Imported Cyclotomic Project',
         n,
+        allowOverhangs: !!data.allowOverhangs,
         inflation: data.inflation || { scale: 2, angleRad: 0, re: 2, im: 0, cyc: null, label: '2.0000' },
         tiles,
         rules,
         seedPatch,
+        defaultExplorer: data.defaultExplorer || undefined,
       },
     };
   }
@@ -456,4 +468,18 @@ export function parseImportedJSON(rawText, currentN) {
   }
 
   throw new Error('Unrecognized Cyclotome JSON schema');
+}
+
+/**
+ * Download the bundled Cyclotome User Guide PDF via an in-memory Blob so it
+ * never hits proxy auth redirects or subpath 404s inside preview iframes.
+ */
+export function exportUserGuidePDF() {
+  const binary = atob(USER_GUIDE_PDF_BASE64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  triggerDownload(blob, 'Cyclotome-User-Guide.pdf');
 }

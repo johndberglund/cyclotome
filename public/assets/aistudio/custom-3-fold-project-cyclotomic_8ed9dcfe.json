@@ -1,0 +1,213 @@
+{
+  "schema": "cyclotome-project-v1",
+  "coordinateFormat": "cyclotomic",
+  "name": "Custom 3-Fold Project",
+  "n": 3,
+  "inflation": {
+    "scale": 2,
+    "angleRad": 0,
+    "re": 2,
+    "im": 0,
+    "cyc": {
+      "coeffs": [
+        2,
+        0,
+        0
+      ],
+      "denom": 1,
+      "steps": [
+        0,
+        0
+      ]
+    },
+    "label": "2 (exact)"
+  },
+  "tiles": [
+    {
+      "id": "tile_1",
+      "name": "Base Shape 1",
+      "color": "#DBEAFE",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            2,
+            0,
+            1
+          ],
+          "denom": 3
+        },
+        "ports": []
+      },
+      "paths": [
+        {
+          "directed": true,
+          "points": [
+            {
+              "coeffs": [
+                0,
+                0,
+                0
+              ],
+              "denom": 1,
+              "steps": []
+            },
+            {
+              "coeffs": [
+                2,
+                0,
+                1
+              ],
+              "denom": 3
+            },
+            {
+              "coeffs": [
+                1,
+                0,
+                0
+              ],
+              "denom": 1,
+              "steps": [
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": {
+    "tile_1": {
+      "placements": [
+        {
+          "uid": "pl_my3doylk_vtvhz",
+          "tileId": "tile_1",
+          "origin": {
+            "coeffs": [
+              0,
+              1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              1
+            ]
+          },
+          "rotation": 4,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3dp5hi_dy3c5",
+          "tileId": "tile_1",
+          "origin": {
+            "coeffs": [
+              1,
+              0,
+              1
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              2
+            ]
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3dpbwv_5q17s",
+          "tileId": "tile_1",
+          "origin": {
+            "coeffs": [
+              1,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0
+            ]
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3dpjia_n8y2t",
+          "tileId": "tile_1",
+          "origin": {
+            "coeffs": [
+              0,
+              1,
+              -1
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              5
+            ]
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    }
+  },
+  "seedPatch": [
+    {
+      "uid": "seed_0",
+      "tileId": "tile_1",
+      "origin": {
+        "coeffs": [
+          0,
+          0,
+          0
+        ],
+        "denom": 1,
+        "steps": []
+      },
+      "rotation": 0,
+      "reflected": false,
+      "reversePath": false
+    }
+  ]
+}

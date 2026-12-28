@@ -35,7 +35,7 @@ import {
   renderTileThumbnail,
 } from '../canvas/viewport.js';
 import { getTileCenterCartesian, getTilePortCartesian } from '../engine/substitution.js';
-import { buildTreeAndContours, drawCurveLoopCanvas } from '../engine/treeTracer.js';
+import { buildTreeAndContours, drawCurveArrowsCanvas, drawCurveLoopCanvas } from '../engine/treeTracer.js';
 import { exportSingleTileJSON } from '../io/exporter.js';
 
 export function mountPhaseShapes(container, store, onRequestImportFile) {
@@ -505,6 +505,12 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
             ctx.fill();
           } else if (pts.length >= 2) {
             drawCurveLoopCanvas(ctx, pts, false, ex.bezierSmooth, ex.bezierTension, w2s);
+            drawCurveArrowsCanvas(ctx, pts, false, w2s, {
+              color: ex.curveColor || '#6D28D9',
+              mode: 'segment',
+              size: 6,
+              minSegPx: 14,
+            });
             const sEnd = w2s(pts[pts.length - 1]);
             ctx.fillStyle = '#B45309';
             ctx.beginPath();

@@ -631,6 +631,92 @@ export function drawCurveLoopCanvas(ctx, points, closed, smooth, tension, worldT
 }
 
 /**
+ * Draw crisp filled directional arrowheads along a polyline/curve in screen space.
+ * Supports either:
+ * - `mode: 'spaced'` (default): places arrowheads evenly spaced by screen-pixel arc length
+ *   so curves remain clean at every zoom level and iteration depth.
+ * - `mode: 'segment'`: places one arrowhead at the midpoint of each segment that is at
+ *   least `minSegPx` long (ideal for base tiles and Phase 2 rule previews).
+ */
+export function drawCurveArrowsCanvas(ctx, points, closed, worldToScreen, opts = {}) {
+  if (!points || points.length < 2) return;
+  const sPts = points.map((p) => worldToScreen(p));
+  const m = sPts.length;
+  const color = opts.color || '#6D28D9';
+  const arrowSize = opts.size ?? 5.5;
+  const mode = opts.mode || 'spaced';
+  const spacingPx = opts.spacingPx ?? 56;
+  const minSegPx = opts.minSegPx ?? 14;
+  const maxArrows = opts.maxArrows ?? 320;
+
+  const drawHead = (x, y, ux, uy) => {
+    const px = -uy;
+    const py = ux;
+    const tipX = x + ux * (arrowSize * 0.65);
+    const tipY = y + uy * (arrowSize * 0.65);
+    const baseX = x - ux * (arrowSize * 0.55);
+    const baseY = y - uy * (arrowSize * 0.55);
+    const wing = arrowSize * 0.56;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.lineTo(baseX + px * wing, baseY + py * wing);
+    ctx.lineTo(baseX - px * wing, baseY - py * wing);
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  ctx.save();
+  ctx.fillStyle = color;
+
+  const segCount = closed ? m : m - 1;
+  let drawn = 0;
+
+  if (mode === 'segment') {
+    for (let i = 0; i < segCount && drawn < maxArrows; i++) {
+      const a = sPts[i];
+      const b = sPts[(i + 1) % m];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy);
+      if (len < minSegPx) continue;
+      drawHead((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, dx / len, dy / len);
+      drawn++;
+    }
+  } else {
+    let totalLen = 0;
+    for (let i = 0; i < segCount; i++) {
+      const a = sPts[i];
+      const b = sPts[(i + 1) % m];
+      totalLen += Math.hypot(b.x - a.x, b.y - a.y);
+    }
+    if (totalLen >= minSegPx) {
+      const effSpacing = Math.max(spacingPx, totalLen / maxArrows);
+      let nextDist = Math.min(effSpacing * 0.5, totalLen * 0.5);
+      let accum = 0;
+      for (let i = 0; i < segCount && drawn < maxArrows; i++) {
+        const a = sPts[i];
+        const b = sPts[(i + 1) % m];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-3) continue;
+        const ux = dx / len;
+        const uy = dy / len;
+        while (nextDist <= accum + len && drawn < maxArrows) {
+          const t = (nextDist - accum) / len;
+          drawHead(a.x + dx * t, a.y + dy * t, ux, uy);
+          drawn++;
+          nextDist += effSpacing;
+        }
+        accum += len;
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
  * Convert a polyline or closed loop into an SVG path `d` string (Y-flipped for SVG).
  */
 export function curveLoopToSvgPath(points, closed, smooth, tension, mapPt) {

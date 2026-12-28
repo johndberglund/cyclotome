@@ -885,6 +885,264 @@ export function createBlankProject(n = 5) {
   };
 }
 
+/**
+ * PRESET 5: Penrose P3 Thick & Thin Rhombs (n = 5, exact lambda = phi, Overhanging Mode)
+ * Classic 5-fold quasiperiodic rhombic substitution tiling (the n=5 prototype of Sub Rosa
+ * overhanging rhombic systems) with exact Q(zeta_10) coordinates and matching-edge ribbons.
+ */
+export function createPenroseP3Preset() {
+  const n = 5;
+  const phi = cycFromCoeffs([0, 1, 0, 0, -1], 1, n); // zeta^1 - zeta^4 = 2cos(36°) = phi
+  const phiCart = cycToCartesian(phi, n);
+
+  const thickVerts = [
+    cycZero(n),
+    cycFromSteps([0], n),
+    cycFromSteps([0, 2], n),
+    cycFromSteps([2], n),
+  ];
+  const thinVerts = [
+    cycZero(n),
+    cycFromSteps([0], n),
+    cycFromSteps([0, 1], n),
+    cycFromSteps([1], n),
+  ];
+
+  const T1 = phi;
+  const T3 = cycMul(phi, cycFromSteps([2], n), n);
+  const S = cycFromSteps([0, 2], n);
+  const P0 = cycZero(n);
+  const P2 = cycMul(phi, cycFromSteps([0, 1], n), n);
+  const P3 = cycMul(phi, cycFromSteps([1], n), n);
+
+  const flipThick = (orig, rot) => ({
+    origin: cycAdd(orig, cycRotate(cycFromSteps([0, 2], n), rot, n), n),
+    rotation: (rot + 5) % 10,
+    reflected: false,
+    reversePath: false,
+  });
+
+  const tiles = [
+    {
+      id: 'penrose_thick',
+      name: 'Thick Rhomb',
+      color: '#DBEAFE',
+      kind: 'polygon',
+      vertices: thickVerts,
+      baseIndex: 0,
+      showOrientationMark: true,
+      tree: {
+        center: cycAverage(thickVerts, n),
+        ports: [
+          { type: 'midpoint', index: 0 },
+          { type: 'midpoint', index: 3 },
+        ],
+      },
+      paths: [],
+    },
+    {
+      id: 'penrose_thin',
+      name: 'Thin Rhomb',
+      color: '#FEF3C7',
+      kind: 'polygon',
+      vertices: thinVerts,
+      baseIndex: 0,
+      showOrientationMark: true,
+      tree: {
+        center: cycAverage(thinVerts, n),
+        ports: [
+          { type: 'midpoint', index: 0 },
+          { type: 'midpoint', index: 1 },
+        ],
+      },
+      paths: [],
+    },
+  ];
+
+  const rules = {
+    penrose_thick: {
+      placements: [
+        { uid: 'p3_th_0', tileId: 'penrose_thick', ...flipThick(cycZero(n), 0) },
+        { uid: 'p3_th_1', tileId: 'penrose_thick', ...flipThick(T1, 1) },
+        { uid: 'p3_th_2', tileId: 'penrose_thick', ...flipThick(T3, 9) },
+        { uid: 'p3_th_3', tileId: 'penrose_thin', origin: S, rotation: 7, reflected: false, reversePath: false },
+        { uid: 'p3_th_4', tileId: 'penrose_thin', origin: S, rotation: 5, reflected: true, reversePath: false },
+      ],
+    },
+    penrose_thin: {
+      placements: [
+        { uid: 'p3_tn_0', tileId: 'penrose_thick', ...flipThick(P0, 0) },
+        { uid: 'p3_tn_1', tileId: 'penrose_thick', ...flipThick(P2, 4) },
+        { uid: 'p3_tn_2', tileId: 'penrose_thin', origin: P3, rotation: 7, reflected: false, reversePath: false },
+        { uid: 'p3_tn_3', tileId: 'penrose_thin', origin: P3, rotation: 9, reflected: true, reversePath: false },
+      ],
+    },
+  };
+
+  // 5-fold Star seed patch (5 Thick Rhombs meeting at the origin)
+  const seedPatch = [0, 2, 4, 6, 8].map((rot, idx) => ({
+    uid: `p3_seed_${idx}`,
+    tileId: 'penrose_thick',
+    origin: cycZero(n),
+    rotation: rot,
+    reflected: false,
+    reversePath: false,
+  }));
+
+  return {
+    id: 'penrose-p3-rhombs',
+    name: 'Penrose P3 Rhombs (Overhanging)',
+    description:
+      'Exact 5-fold Penrose P3 thick & thin rhombic substitution (λ = φ) with overhanging child rhombi merged cleanly per iteration.',
+    n,
+    allowOverhangs: true,
+    inflation: {
+      scale: phiCart.x,
+      angleRad: 0,
+      re: phiCart.x,
+      im: 0,
+      cyc: phi,
+      label: 'φ ≈ 1.6180',
+    },
+    tiles,
+    rules,
+    seedPatch,
+    defaultExplorer: {
+      iterationDepth: 3,
+      curveMode: 'tree',
+      offsetWidth: 0.12,
+      bezierSmooth: true,
+      bezierTension: 0.72,
+      showTiles: true,
+      showTree: true,
+      showCurves: true,
+    },
+  };
+}
+
+/**
+ * PRESET 6: Penrose P2 Kites & Darts (n = 5, exact lambda = phi, Overhanging Mode)
+ * Classic 5-fold Penrose Kite & Dart substitution where overhanging darts straddle
+ * parent boundaries and merge across neighboring tiles at every iteration.
+ */
+export function createPenroseP2Preset() {
+  const n = 5;
+  const phi = cycFromCoeffs([0, 1, 0, 0, -1], 1, n);
+  const phi2 = cycMul(phi, phi, n);
+  const phiCart = cycToCartesian(phi, n);
+
+  const kiteVerts = [
+    cycZero(n),
+    phi,
+    cycMul(phi, cycFromSteps([1], n), n),
+    cycMul(phi, cycFromSteps([2], n), n),
+  ];
+  const dartVerts = [
+    cycZero(n),
+    phi,
+    cycFromSteps([1], n),
+    cycMul(phi, cycFromSteps([2], n), n),
+  ];
+
+  const K1 = phi2;
+  const K3 = cycMul(phi2, cycFromSteps([2], n), n);
+
+  const tiles = [
+    {
+      id: 'penrose_kite',
+      name: 'Penrose Kite',
+      color: '#DBEAFE',
+      kind: 'polygon',
+      vertices: kiteVerts,
+      baseIndex: 0,
+      showOrientationMark: true,
+      tree: {
+        center: cycAverage(kiteVerts, n),
+        ports: [
+          { type: 'midpoint', index: 1 },
+          { type: 'midpoint', index: 2 },
+        ],
+      },
+      paths: [],
+    },
+    {
+      id: 'penrose_dart',
+      name: 'Penrose Dart',
+      color: '#FFE4E6',
+      kind: 'polygon',
+      vertices: dartVerts,
+      baseIndex: 0,
+      showOrientationMark: true,
+      tree: {
+        center: cycAverage(dartVerts, n),
+        ports: [
+          { type: 'midpoint', index: 1 },
+          { type: 'midpoint', index: 2 },
+        ],
+      },
+      paths: [],
+    },
+  ];
+
+  const rules = {
+    penrose_kite: {
+      placements: [
+        { uid: 'p2_k_0', tileId: 'penrose_kite', origin: K1, rotation: 3, reflected: false, reversePath: false },
+        { uid: 'p2_k_1', tileId: 'penrose_kite', origin: K3, rotation: 7, reflected: false, reversePath: false },
+        { uid: 'p2_k_2', tileId: 'penrose_dart', origin: cycZero(n), rotation: 9, reflected: false, reversePath: false },
+        { uid: 'p2_k_3', tileId: 'penrose_dart', origin: cycZero(n), rotation: 1, reflected: false, reversePath: false },
+      ],
+    },
+    penrose_dart: {
+      placements: [
+        { uid: 'p2_d_0', tileId: 'penrose_kite', origin: cycZero(n), rotation: 0, reflected: false, reversePath: false },
+        { uid: 'p2_d_1', tileId: 'penrose_dart', origin: K1, rotation: 4, reflected: false, reversePath: false },
+        { uid: 'p2_d_2', tileId: 'penrose_dart', origin: K3, rotation: 6, reflected: false, reversePath: false },
+      ],
+    },
+  };
+
+  // 5-fold Sun seed patch (5 Kites meeting at the origin)
+  const seedPatch = [0, 2, 4, 6, 8].map((rot, idx) => ({
+    uid: `p2_seed_${idx}`,
+    tileId: 'penrose_kite',
+    origin: cycZero(n),
+    rotation: rot,
+    reflected: false,
+    reversePath: false,
+  }));
+
+  return {
+    id: 'penrose-p2-kites-darts',
+    name: 'Penrose P2 Kites & Darts (Overhanging)',
+    description:
+      'Exact 5-fold Penrose Kite & Dart substitution (λ = φ) where overhanging darts straddle boundaries and deduplicate per iteration.',
+    n,
+    allowOverhangs: true,
+    inflation: {
+      scale: phiCart.x,
+      angleRad: 0,
+      re: phiCart.x,
+      im: 0,
+      cyc: phi,
+      label: 'φ ≈ 1.6180',
+    },
+    tiles,
+    rules,
+    seedPatch,
+    defaultExplorer: {
+      iterationDepth: 3,
+      curveMode: 'tree',
+      offsetWidth: 0.14,
+      bezierSmooth: true,
+      bezierTension: 0.72,
+      showTiles: true,
+      showTree: true,
+      showCurves: true,
+    },
+  };
+}
+
 export const PRESET_CATALOG = [
   {
     id: 'pentagon-shrubbery-5',
@@ -917,5 +1175,21 @@ export const PRESET_CATALOG = [
     description:
       '6-fold hexagonal Peano-Gosper fractal island tracing a single continuous curve via exact rotated inflation and path reversal.',
     build: createGosperFlowsnakePreset,
+  },
+  {
+    id: 'penrose-p3-rhombs',
+    title: 'Penrose P3 Rhombs (Overhanging)',
+    subtitle: 'n = 5 · Overhanging rhombi · exact λ = φ',
+    description:
+      'Classic 5-fold quasiperiodic thick & thin rhombic substitution (the n=5 prototype of Sub Rosa) with per-iteration duplicate tile merging.',
+    build: createPenroseP3Preset,
+  },
+  {
+    id: 'penrose-p2-kites-darts',
+    title: 'Penrose P2 Kites & Darts (Overhanging)',
+    subtitle: 'n = 5 · Overhanging darts · exact λ = φ',
+    description:
+      'Classic 5-fold Penrose Kite & Dart substitution where overhanging darts straddle parent edges and merge across neighbors.',
+    build: createPenroseP2Preset,
   },
 ];

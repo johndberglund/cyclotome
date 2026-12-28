@@ -23,11 +23,20 @@ function makeUid(prefix = 'id') {
 function buildStateFromPreset(preset, phase = 'explorer') {
   const firstTileId = preset.tiles[0]?.id || null;
   const ex = preset.defaultExplorer || {};
+  const hasTreePorts = (preset.tiles || []).some((t) => (t.tree?.ports || []).length > 0);
+  const hasTilePaths = (preset.tiles || []).some((t) =>
+    (t.paths || []).some((p) => (p.points || []).length > 0)
+  );
+  const inferredCurveMode =
+    ex.curveMode ||
+    (hasTilePaths && !hasTreePorts ? 'path' : hasTilePaths && hasTreePorts ? 'both' : 'tree');
+
   return {
     phase, // 'shapes' | 'subs' | 'explorer'
     projectId: preset.id,
     projectName: preset.name,
     n: preset.n,
+    allowOverhangs: !!preset.allowOverhangs,
     inflation: preset.inflation,
     tiles: deepClone(preset.tiles),
     rules: deepClone(preset.rules),
@@ -66,19 +75,20 @@ function buildStateFromPreset(preset, phase = 'explorer') {
     explorer: {
       iterationDepth: ex.iterationDepth ?? 2,
       viewMode: 'split', // 'split' | 'single'
-      curveMode: ex.curveMode || 'tree', // 'tree' | 'path' | 'both'
+      curveMode: inferredCurveMode, // 'tree' | 'path' | 'both'
       offsetWidth: ex.offsetWidth ?? 0.14,
       bezierSmooth: ex.bezierSmooth ?? true,
       bezierTension: ex.bezierTension ?? 0.78,
       showTiles: ex.showTiles ?? true,
       showOutlines: true,
       showOrientationMarks: false,
-      showTree: ex.showTree ?? true,
+      showTree: ex.showTree ?? (inferredCurveMode !== 'path'),
       showCurves: ex.showCurves ?? true,
+      showCurveArrows: ex.showCurveArrows ?? (inferredCurveMode === 'path'),
       showCollisions: true,
       showEdgeVectors: false,
       snipBoundaryEnds: ex.snipBoundaryEnds ?? true,
-      editDecorationMode: 'tree', // 'tree' | 'path'
+      editDecorationMode: inferredCurveMode === 'path' ? 'path' : 'tree', // 'tree' | 'path'
       curveColor: '#6D28D9',
       autoColor: true,
     },
@@ -90,6 +100,7 @@ function extractSnapshot(state) {
     projectId: state.projectId,
     projectName: state.projectName,
     n: state.n,
+    allowOverhangs: !!state.allowOverhangs,
     inflation: state.inflation,
     tiles: state.tiles,
     rules: state.rules,

@@ -25,7 +25,7 @@ import {
   getTilePortCartesian,
   getTilePortT,
 } from '../engine/substitution.js';
-import { buildTreeAndContours, drawCurveLoopCanvas } from '../engine/treeTracer.js';
+import { buildTreeAndContours, drawCurveArrowsCanvas, drawCurveLoopCanvas } from '../engine/treeTracer.js';
 import {
   CanvasCamera,
   drawDraftingBackdrop,
@@ -164,6 +164,10 @@ export function mountPhaseExplorer(container, store) {
             <input data-layer="showCurves" type="checkbox" class="rounded border-[#CBD5E1]" />
           </label>
           <label class="flex items-center justify-between text-[#334155] cursor-pointer select-none">
+            <span>Curve Direction Arrows</span>
+            <input data-layer="showCurveArrows" type="checkbox" class="rounded border-[#CBD5E1]" />
+          </label>
+          <label class="flex items-center justify-between text-[#334155] cursor-pointer select-none">
             <span>Tree Branches (green)</span>
             <input data-layer="showTree" type="checkbox" class="rounded border-[#CBD5E1]" />
           </label>
@@ -189,9 +193,13 @@ export function mountPhaseExplorer(container, store) {
           </label>
         </div>
 
-        <!-- Vertex Collision Diagnostics -->
+        <!-- Vertex Collision & Overhang Merge Diagnostics -->
         <div class="p-4 space-y-2">
           <h3 class="text-xs font-semibold text-[#0F172A]">Topology Diagnostics</h3>
+          <label class="flex items-center justify-between gap-2 text-xs text-[#334155] cursor-pointer select-none pb-2 border-b border-[#E2E8F0]">
+            <span class="whitespace-nowrap">Overhanging Tiles (Merge)</span>
+            <input data-role="exp-overhang-toggle" type="checkbox" class="rounded border-[#CBD5E1]" />
+          </label>
           <div data-role="diag-box" class="text-xs space-y-1.5"></div>
         </div>
       </aside>
@@ -213,6 +221,7 @@ export function mountPhaseExplorer(container, store) {
   const tensionRangeEl = container.querySelector('[data-role="tension-range"]');
   const tensionValEl = container.querySelector('[data-role="tension-val"]');
   const inkSwatchesEl = container.querySelector('[data-role="ink-swatches"]');
+  const expOverhangToggleEl = container.querySelector('[data-role="exp-overhang-toggle"]');
   const diagBoxEl = container.querySelector('[data-role="diag-box"]');
   const curveSourceHintEl = container.querySelector('[data-role="curve-source-hint"]');
 
@@ -228,13 +237,14 @@ export function mountPhaseExplorer(container, store) {
   let draggingEdgePort = null; // { tileId, edgeIndex, startX, startY, moved, recordedHistory }
 
   function recomputeGeometry(state) {
-    const { instances, capped, reachedDepth } = expandSubstitutions(
+    const { instances, capped, reachedDepth, mergeStats } = expandSubstitutions(
       state.seedPatch,
       state.tiles,
       state.rules,
       state.inflation,
       state.explorer.iterationDepth,
-      state.n
+      state.n,
+      { deduplicate: !!state.allowOverhangs }
     );
 
     const treeRes =
@@ -249,7 +259,7 @@ export function mountPhaseExplorer(container, store) {
         ? buildDirectedPaths(instances, state.n)
         : { chains: [], rawSegmentCount: 0 };
 
-    cachedResult = { instances, capped, reachedDepth, treeRes, pathRes };
+    cachedResult = { instances, capped, reachedDepth, mergeStats, treeRes, pathRes };
     return cachedResult;
   }
 
@@ -426,7 +436,13 @@ export function mountPhaseExplorer(container, store) {
             s.explorer.bezierTension,
             (p) => tileCam.worldToScreen(p)
           );
-          // Direction arrow at end
+          drawCurveArrowsCanvas(ctx, pts, false, (p) => tileCam.worldToScreen(p), {
+            color: s.explorer.curveColor || '#6D28D9',
+            mode: 'segment',
+            size: 6.5,
+            minSegPx: 14,
+          });
+          // Direction endpoint dot
           const last = tileCam.worldToScreen(pts[pts.length - 1]);
           ctx.fillStyle = '#B45309';
           ctx.beginPath();
@@ -461,7 +477,7 @@ export function mountPhaseExplorer(container, store) {
     zoomLabelEl.textContent = `${Math.round((mainCam.zoom / 55) * 100)}%`;
 
     if (!cachedResult) return;
-    const { instances, treeRes, pathRes } = cachedResult;
+    const { instances, mergeStats, treeRes, pathRes } = cachedResult;
 
     // 1. Tile fills & outlines
     if (ex.showTiles || ex.showOutlines) {
@@ -536,9 +552,32 @@ export function mountPhaseExplorer(container, store) {
         drawCurveLoopCanvas(ctx, chain.points, chain.closed, ex.bezierSmooth, ex.bezierTension, w2s);
       }
       ctx.restore();
+
+      if (ex.showCurveArrows) {
+        const arrowColor = ex.curveColor || '#6D28D9';
+        const arrowSize = Math.max(4.5, Math.min(7.5, strokeW * 2.5));
+        for (const loop of treeRes.loops) {
+          drawCurveArrowsCanvas(ctx, loop.points, loop.closed, w2s, {
+            color: arrowColor,
+            mode: 'spaced',
+            spacingPx: 62,
+            size: arrowSize,
+            maxArrows: 260,
+          });
+        }
+        for (const chain of pathRes.chains) {
+          drawCurveArrowsCanvas(ctx, chain.points, chain.closed, w2s, {
+            color: arrowColor,
+            mode: 'spaced',
+            spacingPx: 54,
+            size: arrowSize,
+            maxArrows: 300,
+          });
+        }
+      }
     }
 
-    // 4. Vertex-collision warnings
+    // 4. Vertex-collision warnings & Overhang merge-conflict markers
     if (ex.showCollisions && treeRes.collisions.length > 0) {
       ctx.save();
       for (const col of treeRes.collisions) {
@@ -550,6 +589,25 @@ export function mountPhaseExplorer(container, store) {
         ctx.stroke();
         ctx.fillStyle = col.severity === 'error' ? 'rgba(220,38,38,0.22)' : 'rgba(217,119,6,0.22)';
         ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (ex.showCollisions && mergeStats?.conflicts?.length > 0) {
+      ctx.save();
+      for (const conf of mergeStats.conflicts) {
+        const sp = mainCam.worldToScreen(conf.centroid);
+        ctx.strokeStyle = '#D97706';
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y - 8);
+        ctx.lineTo(sp.x + 8, sp.y);
+        ctx.lineTo(sp.x, sp.y + 8);
+        ctx.lineTo(sp.x - 8, sp.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -587,8 +645,18 @@ export function mountPhaseExplorer(container, store) {
     iterValEl.textContent = String(ex.iterationDepth);
 
     const totalLoops = res.treeRes.loops.length + res.pathRes.chains.length;
+    const mergedPart =
+      s.allowOverhangs && res.mergeStats?.totalMerged > 0
+        ? `<span aria-hidden="true">·</span><span class="text-[#0369A1]">${res.mergeStats.totalMerged.toLocaleString()} merged</span>`
+        : '';
+    const conflictPart =
+      s.allowOverhangs && res.mergeStats?.conflicts?.length > 0
+        ? `<span aria-hidden="true">·</span><span class="text-[#B45309] font-medium">▲ ${res.mergeStats.conflicts.length} conflict${res.mergeStats.conflicts.length === 1 ? '' : 's'}</span>`
+        : '';
     metricsStripEl.innerHTML = `
       <span>${res.instances.length.toLocaleString()} tile${res.instances.length === 1 ? '' : 's'}</span>
+      ${mergedPart}
+      ${conflictPart}
       <span aria-hidden="true">·</span>
       <span>${totalLoops} curve${totalLoops === 1 ? '' : 's'}</span>
       <span aria-hidden="true">·</span>
@@ -615,6 +683,7 @@ export function mountPhaseExplorer(container, store) {
       const key = chk.dataset.layer;
       chk.checked = key === 'snipBoundaryEnds' ? ex.snipBoundaryEnds !== false : !!ex[key];
     });
+    expOverhangToggleEl.checked = !!s.allowOverhangs;
 
     // Ink swatches
     inkSwatchesEl.innerHTML = '';
@@ -836,16 +905,44 @@ export function mountPhaseExplorer(container, store) {
       }
     }
 
+    // Overhang Merge Diagnostics (shared across all curve modes)
+    let mergeDiagHtml = '';
+    if (s.allowOverhangs && res.mergeStats) {
+      const ms = res.mergeStats;
+      if (ms.conflicts.length > 0) {
+        const uniqueMsgs = [...new Set(ms.conflicts.map((c) => c.message))].slice(0, 3);
+        const extra = ms.conflicts.length > uniqueMsgs.length ? ` (+${ms.conflicts.length - uniqueMsgs.length} more)` : '';
+        mergeDiagHtml = `
+          <div class="p-2 rounded border border-[#F59E0B]/70 bg-[#FFFBEB] text-[11px] text-[#92400E] space-y-1">
+            <div class="font-medium">▲ ${ms.conflicts.length} merge conflict${ms.conflicts.length === 1 ? '' : 's'} (${ms.totalMerged.toLocaleString()} duplicates merged)</div>
+            ${uniqueMsgs.map((m) => `<div class="leading-snug">${m}</div>`).join('')}
+            ${extra ? `<div class="text-[#B45309]">${extra}</div>` : ''}
+            <div class="text-[10px] text-[#B45309]">Amber diamonds mark conflicting tile footprints on canvas.</div>
+          </div>
+        `;
+      } else if (ms.totalMerged > 0) {
+        mergeDiagHtml = `
+          <div class="text-[#047857] font-medium">✓ ${ms.totalMerged.toLocaleString()} duplicate tile${ms.totalMerged === 1 ? '' : 's'} merged · 0 port conflicts</div>
+        `;
+      } else {
+        mergeDiagHtml = `
+          <div class="text-[11px] text-[#475569]">Overhang merge active · 0 duplicates at level ${res.reachedDepth}</div>
+        `;
+      }
+    }
+
     // Topology Diagnostics (never hue-only: always explicit icon + clear text)
     const errs = res.treeRes.collisions.filter((c) => c.severity === 'error');
     const warns = res.treeRes.collisions.filter((c) => c.severity === 'warning');
     const topo = res.treeRes.topology;
     if (ex.curveMode === 'path') {
       diagBoxEl.innerHTML = `
+        ${mergeDiagHtml}
         <div class="text-[#334155]">✓ Directed path mode active · ${res.pathRes.chains.length} stitched chain${res.pathRes.chains.length === 1 ? '' : 's'}</div>
       `;
     } else {
       const diagLines = [];
+      if (mergeDiagHtml) diagLines.push(mergeDiagHtml);
       if (topo && res.treeRes.edges.length > 0) {
         if (topo.isSimplyConnected) {
           diagLines.push(`<div class="text-[#047857] font-medium">✓ Simply connected tree</div>`);
@@ -992,6 +1089,21 @@ export function mountPhaseExplorer(container, store) {
         s.explorer[chk.dataset.layer] = chk.checked;
       });
     });
+  });
+
+  expOverhangToggleEl.addEventListener('change', () => {
+    const enabled = expOverhangToggleEl.checked;
+    store.mutate(
+      (s) => {
+        s.allowOverhangs = enabled;
+      },
+      { history: true }
+    );
+    store.toast(
+      enabled
+        ? 'Overhang Mode enabled — duplicate footprints merge per iteration'
+        : 'Overhang Mode disabled — showing raw unmerged tiles'
+    );
   });
 
   // Camera buttons
