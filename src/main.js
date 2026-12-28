@@ -6,7 +6,6 @@
  * keyboard Undo/Redo, and non-blocking toast notifications.
  */
 
-import './index.css';
 import {
   buildNGonPackingPreset,
   createBlankProject,

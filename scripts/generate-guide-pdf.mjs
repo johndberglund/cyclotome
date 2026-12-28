@@ -47,7 +47,7 @@ const doc = new PDFDocument({
     Title: 'Cyclotome — User Guide & Reference Manual',
     Author: 'Cyclotome',
     Subject: 'Exact Cyclotomic Substitution Tilings & Space-Filling Curves',
-    Keywords: 'cyclotomic, substitution tiling, space-filling curve, Hilbert, Gosper, pentagon',
+    Keywords: 'cyclotomic, substitution tiling, space-filling curve, Hilbert, Peano, Sierpinski, Gosper, Penrose, Ammann-Beenker, Danzer, pentagon',
   },
 });
 
@@ -576,19 +576,19 @@ para(
 subHeading('The Three-Phase Workflow');
 bullet(
   '1. Base Shapes',
-  'Design your prototiles (polygons, line segments, or points) in any symmetry order n = 3..24 using the 2n-star compass, keyboard turtle stepping, or direct cyclotomic coordinates.'
+  'Design your prototiles (polygons, line segments, or points) in any cyclotomic order n = 2..24 using the 2n-star compass, keyboard turtle stepping, or direct cyclotomic coordinates.'
 );
 bullet(
   '2. Substitutions',
-  'Define how each base tile subdivides into smaller tiles (Substitution Rule mode) and assemble your starting Seed Patch. Calibrate the global inflation factor lambda, snap tiles to the exact lattice, and align boundary tree ports.'
+  'Define how each base tile subdivides into smaller tiles (Substitution Rule mode) and assemble your starting Seed Patch. Calibrate the global inflation factor lambda, enable Overhanging Tiles (Merge) when children cross parent edges, check path reversals, and align boundary tree ports.'
 );
 bullet(
   '3. Explorer & Curves',
-  'Step through iterations up to 25,000 tiles, decorate base tiles with Tree Ports or Directed Tile Paths, inspect topology diagnostics, tune offset width and Bezier smoothing, and export publication-grade SVG, PNG, or JSON.'
+  'Step through iterations up to depth 20 (capped at 25,000 tiles), decorate base tiles with Tree Ports or Directed Tile Paths, toggle Curve Direction Arrows, inspect topology and overhang diagnostics, tune offset width and Bezier smoothing, and export publication-grade SVG, PDF, PNG, or JSON.'
 );
 bullet(
   'Presets & Export (Top Bar)',
-  'Click Presets to load worked space-filling curve examples, launch the Regular n-Gon Packing Generator, or start a blank workspace. Click Export for SVG, PNG, Cyclotomic/Cartesian JSON, curve coordinates, JSON import, and Undo/Redo.'
+  'Click Presets to load 13 curated space-filling curves and substitution tilings, launch the Regular n-Gon Packing Generator, or start a blank workspace. Click Export for layered SVG, Rules Sheet SVG/PDF, PNG, Cyclotomic/Cartesian JSON, curve coordinates, JSON import, User Guide PDF, and Undo/Redo.'
 );
 
 callout(
@@ -602,36 +602,96 @@ callout(
 sectionHeading(2, 'Presets & Regular n-Gon Packing Generator');
 
 para(
-  'Open the Presets button in the top navigation bar to access four verified space-filling curve systems, the Regular n-Gon Packing Generator, and the Blank Workspace launcher.'
+  'Open the Presets button in the top navigation bar to access 13 curated presets (7 Space-Filling Curves and 6 Substitution Tilings), the Regular n-Gon Packing Generator, and the Blank Workspace launcher.'
 );
 
-subHeading('Built-In Space-Filling Curve Presets');
+callout(
+  'Cyclotomic Order n vs. Rotational Symmetry (2n Directions / D_2n)',
+  'In Cyclotome, order n specifies the cyclotomic field Q(zeta_2n), which provides 2n unit step directions separated by 180°/n (supporting up to D_2n local dihedral symmetry). For example, n = 2 provides 4 orthogonal directions (D_4: Hilbert, Peano, Chair), n = 3 provides 6 hexagonal directions (D_6: Gosper, Sphinx), n = 4 provides 8 directions (D_8: Sierpinski, Pinwheel, Ammann-Beenker), n = 5 provides 10 directions (D_10), and n = 7 provides 14 directions (D_14 rosettes in Danzer 7-Fold).',
+  'emerald'
+);
+
+subHeading('Built-In Space-Filling Curve Presets (7)');
 
 drawTable(
-  ['Preset', 'Symmetry & Scale', 'Curve Engine & Highlights'],
+  ['Preset', 'Order & Scale', 'Curve Engine & Highlights'],
   [
     [
       '5-Fold Pentagon Space-Filling Curve',
-      'n = 5, exact phi^2 (~2.6180)',
-      '18 exact tile types (8 pentagons 1A-1H, 5 skinny triangles 2A-2E, 5 fat triangles 3A-3E) using From Tree contour tracing. Includes off-center fractional edge ports (Shape 3D) with 100% aligned rules across all 18 tiles.',
+      'n = 5 (D_10), phi^2 (~2.6180)',
+      '18 exact tile types (pentagons 1A-1H, skinny triangles 2A-2E, fat triangles 3A-3E) using From Tree contour tracing with off-center fractional edge ports.',
     ],
     [
-      '4-Fold Square Shrubbery',
-      'n = 4, exact lambda = 3',
-      '5 square tile types (Edge Leaf, 8-Way Hub, Corner Leaf, Straight Edge, Diagonal Bridge) on a 3x3 substitution grid tracing one unbroken tree contour at every depth.',
+      'Penrose Kite & Dart Space-Filling Curve',
+      'n = 5 (D_10), phi (~1.6180)',
+      '14-tile Penrose P2 kite & dart shrubbery with Overhanging Tiles (Merge) enabled, tracing one unbroken closed space-filling curve at every depth.',
+    ],
+    [
+      'Pautze 5-Fold Space-Filling Curve',
+      'n = 5 (D_10), phi (~1.6180)',
+      '4-tile golden-ratio substitution with directed tile paths forming a 5-fold quasiperiodic space-filling curve.',
     ],
     [
       'Hilbert Space-Filling Curve',
-      'n = 4, exact lambda = 2',
-      'Single square tile with a 1-point center Tile Path and a 2x2 substitution using exact reflections and placement ordering to trace the classic orthogonal Hilbert curve.',
+      'n = 2 (D_4), lambda = 2',
+      'Single unit square in Q(zeta_4) with a 1-point center Tile Path and 2x2 reflected substitution tracing the classic orthogonal Hilbert curve.',
     ],
     [
-      'Gosper Flowsnake (6-Fold)',
-      'n = 6, lambda = 2 + zeta_12^10 (|lambda| = sqrt(7))',
-      'Single regular hexagon tile with a 7-hex rotated inflation rule and per-tile Path Direction Reversal, demonstrating exact complex (rotated) inflation factors.',
+      'Peano Space-Filling Curve',
+      'n = 2 (D_4), lambda = 3',
+      'Single unit square in Q(zeta_4) with a 3x3 reflected substitution tracing one continuous Peano curve.',
+    ],
+    [
+      'Sierpinski Space-Filling Curve',
+      'n = 4 (D_8), lambda = 2',
+      'Right-isosceles triangle substitution around a 4-triangle square seed tracing the classic closed Sierpinski curve.',
+    ],
+    [
+      'Gosper Flowsnake',
+      'n = 3 (D_6), 2 + zeta_6^5 (sqrt(7))',
+      'Single regular hexagon in Q(zeta_6) with a 7-hex rotated inflation rule and Path Direction Reversal, demonstrating exact complex inflation.',
     ],
   ],
-  [135, 125, CONTENT_W - 260]
+  [136, 124, CONTENT_W - 260]
+);
+
+subHeading('Built-In Substitution Tiling Presets (6)');
+
+drawTable(
+  ['Preset', 'Order & Scale', 'Tiling Highlights'],
+  [
+    [
+      'Chair Substitution',
+      'n = 2 (D_4), lambda = 2',
+      'Classic L-tromino chair rep-tile in Q(zeta_4) subdividing each chair into 4 half-scale copies across 3 colored tile types.',
+    ],
+    [
+      'Sphinx Substitution',
+      'n = 3 (D_6), lambda = 2',
+      'Classic 2-tile chiral sphinx rep-tile substitution on the triangular lattice dividing each sphinx into 4 half-scale copies.',
+    ],
+    [
+      'Pinwheel (1:3) Substitution',
+      'n = 4 (D_8), sqrt(2) (~1.4142)',
+      'Slow-growth right-triangle substitution cycling across 3 tile states; iterates cleanly up to depth 14 (16,386 tiles).',
+    ],
+    [
+      'Ammann-Beenker Substitution',
+      'n = 4 (D_8), 1 + sqrt(2) (~2.4142)',
+      'Quasiperiodic square & 45° rhomb substitution with Overhanging Tiles (Merge) enabled to deduplicate boundary-straddling rhombi cleanly.',
+    ],
+    [
+      'Socolar Birds & Bees Substitution',
+      'n = 5 (D_10), phi^2 (~2.6180)',
+      '3-tile 5-fold quasiperiodic substitution demonstrating empty-rule dropping: filler Shape 1 tiles disappear cleanly on the next iteration.',
+    ],
+    [
+      'Danzer 7-Fold Substitution',
+      'n = 7 (D_14), lambda ~ 2.8019',
+      'Three-triangle Danzer aperiodic substitution in Q(zeta_14) featuring local 14-fold (D_14) rotational rosettes.',
+    ],
+  ],
+  [136, 124, CONTENT_W - 260]
 );
 
 subHeading('Regular n-Gon Packing Generator (n = 5..16)');
@@ -655,7 +715,7 @@ bullet(
 
 subHeading('Blank Cyclotomic Workspace');
 para(
-  'At the bottom of the Presets modal, enter any symmetry order n from 3 to 24 and click New Blank Project. This drops you straight into Phase 1 (Base Shapes) with a single starter triangle and lambda = 2 so you can draft a custom tile family from scratch.'
+  'At the bottom of the Presets modal, enter any cyclotomic order n from 2 to 24 and click New Blank Project. This drops you straight into Phase 1 (Base Shapes) with a single starter triangle and lambda = 2 so you can draft a custom tile family from scratch.'
 );
 
 // ── SECTION 3: PHASE 1 — BASE SHAPES ────────────────────────────────────────
@@ -752,6 +812,20 @@ bullet(
   'If any placement landed off the exact lattice (for instance from an unsnapped drag with denom > 1), an amber warning banner appears with a one-click Snap All to Exact Lattice button.'
 );
 
+subHeading('Overhanging Substitutions, Empty Rules & Path Checks');
+bullet(
+  'Overhanging Tiles (Merge)',
+  'Some tilings—such as Penrose Kites & Darts, Ammann-Beenker, or Sub Rosa rhombic systems—have child tiles that intentionally extend beyond the enlarged parent boundary. Enable the per-project Overhanging Tiles (Merge) toggle (saved in Cyclotomic JSON) in Phase 2 or Phase 3: overhanging children highlight with dashed cerulean outlines (while genuine internal collisions between two children in the same rule stay red). During expansion, Cyclotome merges exact duplicate footprints at every iteration and flags any port, path, or tile-type conflicts with amber diamond markers.'
+);
+bullet(
+  'Empty Substitution Rules (Dropped Tiles)',
+  'If a base tile has zero placements in its substitution rule, Cyclotome drops that tile on the next iteration instead of carrying it forward. This supports temporary filler or void tiles (as used in Socolar Birds & Bees).'
+);
+bullet(
+  'Path Direction Check & Auto-Fix',
+  'When tiles carry directed Tile Paths, Phase 2 draws directional arrowheads along the curve and runs an automatic Path Direction Check. Any child tile pointing backward is tagged with flip? in Placement Order, and a one-click Auto-Fix Reversals button toggles Path Direction Reversal on all backward children.'
+);
+
 subHeading('Boundary Ports (Up-Down Alignment Solver)');
 para(
   'When designing tree-based space-filling curves, a branch exiting a parent tile edge must land at the exact same spot as a child branch exiting the enlarged substitution boundary. Sometimes a child edge is only part of a longer expanded edge, so its port must sit off-center (at a fractional edge position t != 0.5). Cyclotome solves this visually and automatically:'
@@ -821,18 +895,18 @@ bullet(
 
 callout(
   'Avoiding Crossings in Directed Tile Paths',
-  'Make sure every child placement in your Phase 2 rule points strictly head-to-tail along the curve. If a child points backward, level 1 may look connected because the endpoint stitcher merges touching ends, but deeper iterations will expand that child in the wrong order and cross itself. Select that child in Phase 2 and click Toggle Path Direction Reversal.',
+  'Make sure every child placement in your Phase 2 rule points strictly head-to-tail along the curve. Use the Curve Direction Arrows toggle to inspect flow direction visually, and click Auto-Fix Reversals in Phase 2 whenever flip? warnings appear so deeper iterations never cross themselves.',
   'plum'
 );
 
 subHeading('Iterations, Safety Cap & Drafting Layers');
 bullet(
-  'Iteration Depth',
-  'Use the - and + buttons in the top sub-toolbar to step from iteration 0 upward. There is no fixed iteration ceiling; expansion stops automatically only when the next level would exceed the 25,000-tile performance safety cap.'
+  'Iteration Depth (0..20)',
+  'Use the - and + buttons in the top sub-toolbar to step from iteration 0 up to 20. Expansion automatically stops if the next level would exceed the 25,000-tile performance safety cap, and switches seamlessly to double-precision coordinates if exact integer denominators ever approach safe limits.'
 );
 bullet(
-  'Drafting Layers',
-  'Independently toggle Space-Filling Curves, Tree Branches (green), Auto-Color Tiles, Tile Outlines, Orientation Marks, Edge Vectors, and Vertex Collision Markers.'
+  'Drafting Layers & Diagnostics',
+  'Independently toggle Space-Filling Curves, Tree Branches (green), Curve Direction Arrows, Auto-Color Tiles, Tile Outlines, Orientation Marks, Edge Vectors, Vertex Collision Markers, and Overhanging Tiles (Merge). When Overhang Mode is active, Explorer reports merged-tile counts and flags any merge conflicts in the Topology Diagnostics panel.'
 );
 
 // ── SECTION 6: EXPORT, IMPORT & FILE FORMATS ────────────────────────────────
@@ -849,7 +923,7 @@ drawTable(
     [
       'Export Layered SVG',
       '.svg',
-      'Clean layered vector artwork containing separate groups for tile fills/outlines, green tree branches, and smooth quadratic Bezier space-filling curves—ready for Illustrator, Inkscape, laser cutters, or pen plotters.',
+      'Clean layered vector artwork of the expanded tiling containing separate groups for tile fills/outlines, green tree branches, and smooth quadratic Bezier space-filling curves—ready for Illustrator, Inkscape, laser cutters, or pen plotters.',
     ],
     [
       'Export Canvas PNG',
@@ -857,9 +931,19 @@ drawTable(
       'High-DPI raster snapshot of whichever phase canvas is currently open.',
     ],
     [
+      'Export Rules Sheet (SVG)',
+      '.svg',
+      'Publication-grade layered vector plate showing every base tile alongside its enlarged substitution rule (target outline, overhangs, trees, curves & arrows) plus the Depth 0 Seed Patch—ideal for papers, slides, and documentation.',
+    ],
+    [
+      'Export Rules Sheet (PDF)',
+      '.pdf',
+      'Auto-paginated multi-page US Letter vector PDF of every base tile substitution rule and Seed Patch, ready to print or embed directly in documents.',
+    ],
+    [
       'Save Cyclotomic JSON',
       '.json (exact)',
-      'Lossless full project archive storing exact algebraic Q(zeta_2n) coefficients, unreduced step lists, all tiles, port fractions t, rules, inflation, and seed patch. Best format for GitHub repos and sharing.',
+      'Lossless full project archive storing exact algebraic Q(zeta_2n) coefficients, unreduced step lists, all tiles, port fractions t, rules, inflation, Overhang Mode flag, and seed patch. Best format for GitHub repos and sharing.',
     ],
     [
       'Save Cartesian JSON',
@@ -876,8 +960,13 @@ drawTable(
       '.json',
       'Smart importer that automatically recognizes full projects (replaces workspace), single tiles (adds to Base Shapes), or patches (loads into active rule or Seed Patch).',
     ],
+    [
+      'Download User Guide',
+      '.pdf',
+      'Downloads this Cyclotome User Guide PDF directly from the Export menu for offline reference.',
+    ],
   ],
-  [135, 78, CONTENT_W - 213]
+  [138, 76, CONTENT_W - 214]
 );
 
 // ── SECTION 7: KEYBOARD & MOUSE QUICK REFERENCE ─────────────────────────────
