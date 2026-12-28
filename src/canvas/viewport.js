@@ -134,7 +134,7 @@ export function drawDraftingBackdrop(ctx, camera, n, { showRays = false, showOri
   }
   ctx.stroke();
 
-  if (showRays && n >= 3) {
+  if (showRays && n >= 2) {
     const origin = camera.worldToScreen({ x: 0, y: 0 });
     const radius = Math.hypot(width, height);
     ctx.save();

@@ -376,7 +376,7 @@ export function parseImportedJSON(rawText, currentN) {
     });
 
   if (data.schema === 'cyclotome-project-v1' || Array.isArray(data.tiles)) {
-    const n = Math.max(3, Math.min(24, Math.round(data.n || currentN || 5)));
+    const n = Math.max(2, Math.min(24, Math.round(data.n || currentN || 5)));
     if (data.coordinateFormat === 'cartesian') {
       throw new Error(
         'Cartesian JSON files are intended for external plotters/CAD. Import a Cyclotomic JSON file to restore exact algebraic tiles.'

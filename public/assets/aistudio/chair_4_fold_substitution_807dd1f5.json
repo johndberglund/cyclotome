@@ -1,0 +1,644 @@
+{
+  "schema": "cyclotome-project-v1",
+  "coordinateFormat": "cyclotomic",
+  "name": "Custom 4-Fold Project",
+  "n": 4,
+  "allowOverhangs": false,
+  "inflation": {
+    "scale": 2,
+    "angleRad": 0,
+    "re": 2,
+    "im": 0,
+    "cyc": {
+      "coeffs": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "denom": 1,
+      "steps": [
+        0,
+        0
+      ]
+    },
+    "label": "2 (exact)"
+  },
+  "tiles": [
+    {
+      "id": "tile_my6q3x0t_4jmnm",
+      "name": "Shape 1",
+      "color": "#FEF3C7",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0
+          ]
+        },
+        {
+          "coeffs": [
+            2,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2,
+            4
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            2,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2,
+            4,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2,
+            4,
+            2,
+            4
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        "ports": []
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my6q4grh_nuxr9",
+      "name": "Shape 1 Copy",
+      "color": "#DBEAFE",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0
+          ]
+        },
+        {
+          "coeffs": [
+            2,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2,
+            4
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            2,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2,
+            4,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2,
+            4,
+            2,
+            4
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        "ports": []
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my6q53mt_t5ncn",
+      "name": "Shape 1 Copy 2",
+      "color": "#D1FAE5",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0
+          ]
+        },
+        {
+          "coeffs": [
+            2,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2,
+            4
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            2,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2,
+            4,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            0,
+            2,
+            4,
+            2,
+            4
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        "ports": []
+      },
+      "paths": []
+    }
+  ],
+  "rules": {
+    "tile_my6q3x0t_4jmnm": {
+      "placements": [
+        {
+          "uid": "pl_my6q5gr8_p8r1j",
+          "tileId": "tile_my6q3x0t_4jmnm",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my6q5j5d_kwy5j",
+          "tileId": "tile_my6q4grh_nuxr9",
+          "origin": {
+            "coeffs": [
+              1,
+              0,
+              1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              2
+            ]
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my6q5ltx_vpiuu",
+          "tileId": "tile_my6q53mt_t5ncn",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              4,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              2,
+              2,
+              2,
+              2
+            ]
+          },
+          "rotation": 6,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my6q5pwh_9ihp0",
+          "tileId": "tile_my6q53mt_t5ncn",
+          "origin": {
+            "coeffs": [
+              4,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "rotation": 2,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my6q4grh_nuxr9": {
+      "placements": [
+        {
+          "uid": "pl_my6q5xyd_hmk0u",
+          "tileId": "tile_my6q3x0t_4jmnm",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my6q5xyd_b8q2h",
+          "tileId": "tile_my6q4grh_nuxr9",
+          "origin": {
+            "coeffs": [
+              1,
+              0,
+              1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              2
+            ]
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my6q5xyd_7efit",
+          "tileId": "tile_my6q53mt_t5ncn",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              4,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              2,
+              2,
+              2,
+              2
+            ]
+          },
+          "rotation": 6,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my6q5xyd_gr2ih",
+          "tileId": "tile_my6q53mt_t5ncn",
+          "origin": {
+            "coeffs": [
+              4,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "rotation": 2,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my6q53mt_t5ncn": {
+      "placements": [
+        {
+          "uid": "pl_my6q5z1h_drpzd",
+          "tileId": "tile_my6q3x0t_4jmnm",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my6q5z1h_2ch76",
+          "tileId": "tile_my6q4grh_nuxr9",
+          "origin": {
+            "coeffs": [
+              1,
+              0,
+              1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              2
+            ]
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my6q5z1h_e4w3t",
+          "tileId": "tile_my6q53mt_t5ncn",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              4,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              2,
+              2,
+              2,
+              2
+            ]
+          },
+          "rotation": 6,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my6q5z1h_sxs0a",
+          "tileId": "tile_my6q53mt_t5ncn",
+          "origin": {
+            "coeffs": [
+              4,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "rotation": 2,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    }
+  },
+  "seedPatch": [
+    {
+      "uid": "pl_my6q62xs_6howh",
+      "tileId": "tile_my6q3x0t_4jmnm",
+      "origin": {
+        "coeffs": [
+          -5,
+          0,
+          0,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 0,
+      "reflected": false,
+      "reversePath": false
+    }
+  ],
+  "defaultExplorer": {
+    "curveMode": "tree",
+    "iterationDepth": 2
+  }
+}

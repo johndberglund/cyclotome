@@ -129,20 +129,20 @@ appRoot.innerHTML = `
       <div class="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
         <div>
           <h2 class="text-base font-semibold text-[#0F172A]">Starter Presets &amp; n-Gon Packing Generator</h2>
-          <p class="text-xs text-[#475569] mt-0.5">Load a worked n=5 space-filling loop system or bootstrap a new n-fold cyclotomic field.</p>
+          <p class="text-xs text-[#475569] mt-0.5">Each preset lists its cyclotomic field order <span class="font-mono">n</span> in Q(ζ<sub>2n</sub>), giving <span class="font-mono">2n</span> unit step directions (up to D<sub>2n</sub> local rotational symmetry).</p>
         </div>
         <button type="button" data-close-modal class="px-2.5 py-1 text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded">Close</button>
       </div>
 
       <div class="p-6 overflow-y-auto studio-scroll space-y-6">
-        <!-- Curated Presets Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" data-role="preset-cards"></div>
+        <!-- Curated Presets Sections -->
+        <div class="space-y-5" data-role="preset-cards"></div>
 
         <!-- Regular n-Gon Packing Explorer (PDF pp. 1-2) -->
         <div class="pt-5 border-t border-[#E2E8F0] space-y-3">
           <div class="flex items-center justify-between gap-4">
             <div>
-              <h3 class="text-sm font-semibold text-[#0F172A]">Regular n-Gon Packing Generator (n = 5..13)</h3>
+              <h3 class="text-sm font-semibold text-[#0F172A]">Regular n-Gon Packing Generator (n = 5..16)</h3>
               <p class="text-xs text-[#475569] mt-0.5">Computes the minimal cyclotomic expansion factor E(n) and spawns n corner polygons plus rim wedge.</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -164,10 +164,10 @@ appRoot.innerHTML = `
         <div class="pt-5 border-t border-[#E2E8F0] flex items-center justify-between gap-4">
           <div>
             <h3 class="text-sm font-semibold text-[#0F172A]">Blank Cyclotomic Workspace</h3>
-            <p class="text-xs text-[#475569] mt-0.5">Start fresh in Phase 1 with any symmetry order n ≥ 3.</p>
+            <p class="text-xs text-[#475569] mt-0.5">Start fresh in Phase 1 with any cyclotomic order n ≥ 2.</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <input data-role="blank-n" type="number" min="3" max="24" value="7" class="w-16 px-2.5 py-1.5 text-xs font-mono bg-white border border-[#CBD5E1] rounded" />
+            <input data-role="blank-n" type="number" min="2" max="24" value="7" class="w-16 px-2.5 py-1.5 text-xs font-mono bg-white border border-[#CBD5E1] rounded" />
             <button type="button" data-act="spawn-blank" class="px-3.5 py-1.5 text-xs font-medium bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9] rounded whitespace-nowrap">
               New Blank Project
             </button>
@@ -239,21 +239,44 @@ function updateNGonFormulaPreview() {
 
 function renderPresetCards() {
   presetCardsEl.innerHTML = '';
-  for (const item of PRESET_CATALOG) {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className =
-      'text-left p-4 bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E2E8F0] hover:border-[#93C5FD] rounded-lg transition-colors space-y-1';
-    card.innerHTML = `
-      <div class="text-sm font-semibold text-[#0F172A]">${item.title}</div>
-      <div class="text-[11px] font-mono text-[#1D4ED8]">${item.subtitle}</div>
-      <p class="text-xs text-[#475569] leading-relaxed pt-1">${item.description}</p>
-    `;
-    card.addEventListener('click', () => {
-      store.loadPreset(item.build(), 'explorer');
-      presetsModalEl.classList.add('hidden');
-    });
-    presetCardsEl.appendChild(card);
+  const groups = [
+    { key: 'curves', label: 'Space-Filling Curves' },
+    { key: 'tilings', label: 'Substitution Tilings' },
+  ];
+  for (const grp of groups) {
+    const items = PRESET_CATALOG.filter((item) => (item.category || 'curves') === grp.key);
+    if (items.length === 0) continue;
+
+    const section = document.createElement('div');
+    section.className = 'space-y-2.5';
+
+    const heading = document.createElement('h3');
+    heading.className = 'text-xs font-semibold uppercase tracking-wider text-[#64748B]';
+    heading.textContent = `${grp.label} (${items.length})`;
+    section.appendChild(heading);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-3';
+
+    for (const item of items) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className =
+        'text-left p-3.5 bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E2E8F0] hover:border-[#93C5FD] rounded-lg transition-colors space-y-1';
+      card.innerHTML = `
+        <div class="text-sm font-semibold text-[#0F172A]">${item.title}</div>
+        <div class="text-[11px] font-mono text-[#1D4ED8]">${item.subtitle}</div>
+        <p class="text-xs text-[#475569] leading-relaxed pt-0.5">${item.description}</p>
+      `;
+      card.addEventListener('click', () => {
+        store.loadPreset(item.build(), 'explorer');
+        presetsModalEl.classList.add('hidden');
+      });
+      grid.appendChild(card);
+    }
+
+    section.appendChild(grid);
+    presetCardsEl.appendChild(section);
   }
 }
 

@@ -1,0 +1,858 @@
+{
+  "schema": "cyclotome-project-v1",
+  "coordinateFormat": "cyclotomic",
+  "name": "Custom 5-Fold Project",
+  "n": 5,
+  "allowOverhangs": false,
+  "inflation": {
+    "scale": 1.618033988749895,
+    "angleRad": -6.861555643110582e-17,
+    "re": 1.618033988749895,
+    "im": -1.1102230246251565e-16,
+    "cyc": {
+      "coeffs": [
+        1,
+        0,
+        1,
+        -1,
+        0
+      ],
+      "denom": 1
+    },
+    "label": "φ ≈ 1.6180 (exact)"
+  },
+  "tiles": [
+    {
+      "id": "tile_my5f2aj5_ijils",
+      "name": "Shape 1",
+      "color": "#FFE4E6",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            0,
+            1,
+            -1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            2,
+            8
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            0,
+            0,
+            2,
+            -1,
+            0
+          ],
+          "denom": 3
+        },
+        "ports": []
+      },
+      "paths": [
+        {
+          "directed": true,
+          "points": [
+            {
+              "coeffs": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "denom": 1,
+              "steps": []
+            },
+            {
+              "coeffs": [
+                0,
+                0,
+                2,
+                -1,
+                0
+              ],
+              "denom": 3
+            },
+            {
+              "coeffs": [
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "denom": 1,
+              "steps": [
+                2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tile_my5f2rah_qql2z",
+      "name": "Shape 2",
+      "color": "#E0F2FE",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            0,
+            1,
+            -1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            2,
+            8
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            0,
+            0,
+            2,
+            -1,
+            0
+          ],
+          "denom": 3
+        },
+        "ports": []
+      },
+      "paths": [
+        {
+          "directed": true,
+          "points": [
+            {
+              "coeffs": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "denom": 1,
+              "steps": []
+            },
+            {
+              "coeffs": [
+                0,
+                0,
+                2,
+                -1,
+                0
+              ],
+              "denom": 3
+            },
+            {
+              "coeffs": [
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "denom": 1,
+              "steps": [
+                2
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tile_my5f30y8_iip38",
+      "name": "Shape 3",
+      "color": "#EDE9FE",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            0,
+            2,
+            0,
+            0,
+            -1
+          ],
+          "denom": 3
+        },
+        "ports": []
+      },
+      "paths": [
+        {
+          "directed": true,
+          "points": [
+            {
+              "coeffs": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "denom": 1,
+              "steps": []
+            },
+            {
+              "coeffs": [
+                0,
+                2,
+                0,
+                0,
+                -1
+              ],
+              "denom": 3
+            },
+            {
+              "coeffs": [
+                0,
+                1,
+                0,
+                0,
+                -1
+              ],
+              "denom": 1,
+              "steps": [
+                1,
+                9
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tile_my5f3dds_wz3sa",
+      "name": "Shape 4",
+      "color": "#D1FAE5",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            1,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            3,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            -1,
+            1,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            3,
+            9,
+            1,
+            7
+          ]
+        },
+        {
+          "coeffs": [
+            -1,
+            1,
+            -1,
+            1,
+            -2
+          ],
+          "denom": 1,
+          "steps": [
+            3,
+            9,
+            1,
+            7,
+            9,
+            5
+          ]
+        },
+        {
+          "coeffs": [
+            -1,
+            1,
+            -2,
+            2,
+            -2
+          ],
+          "denom": 1,
+          "steps": [
+            3,
+            9,
+            1,
+            7,
+            9,
+            5,
+            7,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            -2,
+            3,
+            -4,
+            5,
+            -6
+          ],
+          "denom": 5
+        },
+        "ports": []
+      },
+      "paths": [
+        {
+          "directed": true,
+          "points": [
+            {
+              "coeffs": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "denom": 1,
+              "steps": []
+            },
+            {
+              "coeffs": [
+                -2,
+                3,
+                -4,
+                5,
+                -6
+              ],
+              "denom": 5
+            },
+            {
+              "coeffs": [
+                -1,
+                1,
+                -1,
+                1,
+                -2
+              ],
+              "denom": 1,
+              "steps": [
+                3,
+                9,
+                1,
+                7,
+                9,
+                5
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": {
+    "tile_my5f2aj5_ijils": {
+      "placements": [
+        {
+          "uid": "pl_my5f68cr_boc2z",
+          "tileId": "tile_my5f2rah_qql2z",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 2,
+          "reflected": true,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my5f6kq3_m7gxc",
+          "tileId": "tile_my5f30y8_iip38",
+          "origin": {
+            "coeffs": [
+              1,
+              0,
+              1,
+              0,
+              1
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              2,
+              4
+            ]
+          },
+          "rotation": 8,
+          "reflected": true,
+          "reversePath": true
+        }
+      ]
+    },
+    "tile_my5f2rah_qql2z": {
+      "placements": [
+        {
+          "uid": "pl_my5f7l7h_1gvnt",
+          "tileId": "tile_my5f2aj5_ijils",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 2,
+          "reflected": true,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my5f7int_kllyb",
+          "tileId": "tile_my5f30y8_iip38",
+          "origin": {
+            "coeffs": [
+              1,
+              0,
+              1,
+              0,
+              1
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              2,
+              4
+            ]
+          },
+          "rotation": 8,
+          "reflected": true,
+          "reversePath": true
+        }
+      ]
+    },
+    "tile_my5f30y8_iip38": {
+      "placements": [
+        {
+          "uid": "pl_my5f8b6z_ksfsa",
+          "tileId": "tile_my5f2rah_qql2z",
+          "origin": {
+            "coeffs": [
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              1
+            ]
+          },
+          "rotation": 8,
+          "reflected": true,
+          "reversePath": true
+        },
+        {
+          "uid": "pl_my5f7wj5_yvta6",
+          "tileId": "tile_my5f3dds_wz3sa",
+          "origin": {
+            "coeffs": [
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              1
+            ]
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my5f85va_7sxv9",
+          "tileId": "tile_my5f2rah_qql2z",
+          "origin": {
+            "coeffs": [
+              -1,
+              2,
+              -1,
+              1,
+              -2
+            ],
+            "denom": 1,
+            "steps": [
+              5,
+              1,
+              1,
+              7,
+              3,
+              9,
+              9
+            ]
+          },
+          "rotation": 2,
+          "reflected": true,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my5f3dds_wz3sa": {
+      "placements": [
+        {
+          "uid": "pl_my5f8yb5_9xr6q",
+          "tileId": "tile_my5f30y8_iip38",
+          "origin": {
+            "coeffs": [
+              -4,
+              5,
+              -5,
+              4,
+              -5
+            ],
+            "denom": 1,
+            "steps": [
+              5,
+              5,
+              5,
+              5,
+              1,
+              1,
+              1,
+              1,
+              1,
+              7,
+              7,
+              7,
+              7,
+              7,
+              3,
+              3,
+              3,
+              3,
+              9,
+              9,
+              9,
+              9,
+              9
+            ]
+          },
+          "rotation": 4,
+          "reflected": false,
+          "reversePath": true
+        },
+        {
+          "uid": "pl_my5f9g2g_n2wvd",
+          "tileId": "tile_my5f30y8_iip38",
+          "origin": {
+            "coeffs": [
+              -3,
+              4,
+              -4,
+              3,
+              -4
+            ],
+            "denom": 1,
+            "steps": [
+              5,
+              5,
+              5,
+              1,
+              1,
+              1,
+              1,
+              7,
+              7,
+              7,
+              7,
+              3,
+              3,
+              3,
+              9,
+              9,
+              9,
+              9
+            ]
+          },
+          "rotation": 4,
+          "reflected": true,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my5f8sbm_9dyao",
+          "tileId": "tile_my5f2rah_qql2z",
+          "origin": {
+            "coeffs": [
+              -1,
+              2,
+              -1,
+              1,
+              -1
+            ],
+            "denom": 1,
+            "steps": [
+              5,
+              1,
+              1,
+              7,
+              3,
+              9
+            ]
+          },
+          "rotation": 8,
+          "reflected": true,
+          "reversePath": true
+        },
+        {
+          "uid": "pl_my5f9xwg_dyp4c",
+          "tileId": "tile_my5f30y8_iip38",
+          "origin": {
+            "coeffs": [
+              -3,
+              4,
+              -3,
+              3,
+              -3
+            ],
+            "denom": 1,
+            "steps": [
+              5,
+              5,
+              5,
+              1,
+              1,
+              1,
+              1,
+              7,
+              7,
+              7,
+              3,
+              3,
+              3,
+              9,
+              9,
+              9
+            ]
+          },
+          "rotation": 8,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    }
+  },
+  "seedPatch": [
+    {
+      "uid": "pl_my5fdoer_x2d75",
+      "tileId": "tile_my5f3dds_wz3sa",
+      "origin": {
+        "coeffs": [
+          7,
+          0,
+          0,
+          22,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 0,
+      "reflected": false,
+      "reversePath": false
+    },
+    {
+      "uid": "pl_my5fkffc_1ogqd",
+      "tileId": "tile_my5f2aj5_ijils",
+      "origin": {
+        "coeffs": [
+          1,
+          0,
+          0,
+          13,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 0,
+      "reflected": false,
+      "reversePath": false
+    },
+    {
+      "uid": "pl_my5fkicr_cynv7",
+      "tileId": "tile_my5f2rah_qql2z",
+      "origin": {
+        "coeffs": [
+          17,
+          0,
+          0,
+          17,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 0,
+      "reflected": false,
+      "reversePath": false
+    },
+    {
+      "uid": "pl_my5fkkps_33gck",
+      "tileId": "tile_my5f30y8_iip38",
+      "origin": {
+        "coeffs": [
+          7,
+          0,
+          0,
+          13,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 0,
+      "reflected": false,
+      "reversePath": false
+    }
+  ],
+  "defaultExplorer": {
+    "curveMode": "both",
+    "iterationDepth": 4
+  }
+}

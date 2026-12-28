@@ -1,0 +1,2200 @@
+{
+  "schema": "cyclotome-project-v1",
+  "coordinateFormat": "cyclotomic",
+  "name": "Penrose P2 Kites & Darts (Overhanging)",
+  "n": 5,
+  "allowOverhangs": true,
+  "inflation": {
+    "scale": 1.618033988749895,
+    "angleRad": 0,
+    "re": 1.618033988749895,
+    "im": 0,
+    "cyc": {
+      "coeffs": [
+        0,
+        1,
+        0,
+        0,
+        -1
+      ],
+      "denom": 1
+    },
+    "label": "φ ≈ 1.6180"
+  },
+  "tiles": [
+    {
+      "id": "penrose_kite",
+      "name": "Penrose Kite",
+      "color": "#DBEAFE",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 3
+          },
+          {
+            "type": "midpoint",
+            "index": 0
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "penrose_dart",
+      "name": "Penrose Dart",
+      "color": "#FFE4E6",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            0,
+            3,
+            0,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 3
+          },
+          {
+            "type": "midpoint",
+            "index": 0
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3z66w9_xbvyy",
+      "name": "Penrose Kite Copy",
+      "color": "#D1FAE5",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 3
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3z67ii_px3qg",
+      "name": "Penrose Kite Copy 2",
+      "color": "#EDE9FE",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 0
+          },
+          {
+            "type": "midpoint",
+            "index": 1
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3za0nl_h1xcf",
+      "name": "Penrose Kite Copy 3",
+      "color": "#FFE4E6",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 3
+          },
+          {
+            "type": "midpoint",
+            "index": 1
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3zazo9_3m5r0",
+      "name": "Penrose Kite Copy 4",
+      "color": "#E0F2FE",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 0
+          },
+          {
+            "type": "midpoint",
+            "index": 2
+          },
+          {
+            "type": "midpoint",
+            "index": 1
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3zc2bt_vij37",
+      "name": "Penrose Dart Copy",
+      "color": "#FEF9C3",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            0,
+            3,
+            0,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 1
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3zes4h_pu1lm",
+      "name": "Penrose Kite Copy 5",
+      "color": "#F3E8FF",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 1
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3zh1io_g0wdx",
+      "name": "Penrose Kite Copy 6",
+      "color": "#CCFBF1",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 1
+          },
+          {
+            "type": "midpoint",
+            "index": 3
+          },
+          {
+            "type": "midpoint",
+            "index": 0
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3zkkgx_4r9y0",
+      "name": "Penrose Kite Copy 7",
+      "color": "#FFEDD5",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 2
+          },
+          {
+            "type": "midpoint",
+            "index": 1
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3zlqw1_yo663",
+      "name": "Penrose Kite Copy 8",
+      "color": "#DBEAFE",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 3
+          },
+          {
+            "type": "midpoint",
+            "index": 1
+          },
+          {
+            "type": "midpoint",
+            "index": 2
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my3zwlyo_jlony",
+      "name": "Penrose Dart Copy 2",
+      "color": "#FEF3C7",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            0,
+            3,
+            0,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 0
+          },
+          {
+            "type": "midpoint",
+            "index": 1
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my400ofs_c2nht",
+      "name": "Penrose Kite Copy 9",
+      "color": "#D1FAE5",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            0,
+            2
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            1,
+            2,
+            1,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 3
+          },
+          {
+            "type": "midpoint",
+            "index": 0
+          },
+          {
+            "type": "midpoint",
+            "index": 2
+          },
+          {
+            "type": "midpoint",
+            "index": 1
+          }
+        ]
+      },
+      "paths": []
+    },
+    {
+      "id": "tile_my4063h4_cee9j",
+      "name": "Penrose Dart Copy 3",
+      "color": "#EDE9FE",
+      "kind": "polygon",
+      "baseIndex": 0,
+      "showOrientationMark": true,
+      "vertices": [
+        {
+          "coeffs": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": []
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            -1
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            9
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1
+          ]
+        },
+        {
+          "coeffs": [
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "denom": 1,
+          "steps": [
+            1,
+            3
+          ]
+        }
+      ],
+      "tree": {
+        "center": {
+          "coeffs": [
+            0,
+            3,
+            0,
+            1,
+            -1
+          ],
+          "denom": 4
+        },
+        "ports": [
+          {
+            "type": "midpoint",
+            "index": 3
+          }
+        ]
+      },
+      "paths": []
+    }
+  ],
+  "rules": {
+    "penrose_kite": {
+      "placements": [
+        {
+          "uid": "pl_my3zagvl_0sykg",
+          "tileId": "tile_my3za0nl_h1xcf",
+          "origin": {
+            "coeffs": [
+              0,
+              2,
+              -1,
+              1,
+              -2
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              1,
+              7,
+              3,
+              9,
+              9
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zbstk_9a4oo",
+          "tileId": "tile_my3zazo9_3m5r0",
+          "origin": {
+            "coeffs": [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              2,
+              3
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zcfm9_atjax",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "penrose_dart": {
+      "placements": [
+        {
+          "uid": "pl_my3zgkyq_bnw31",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              2,
+              0,
+              1,
+              -1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              2,
+              8
+            ]
+          },
+          "rotation": 4,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zj4z6_pq5me",
+          "tileId": "tile_my3zh1io_g0wdx",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3z66w9_xbvyy": {
+      "placements": [
+        {
+          "uid": "pl_my3zdqse_2yxf6",
+          "tileId": "tile_my3zazo9_3m5r0",
+          "origin": {
+            "coeffs": [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              2,
+              3
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zdqse_iwbul",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zfmdl_vcfa8",
+          "tileId": "tile_my3zes4h_pu1lm",
+          "origin": {
+            "coeffs": [
+              2,
+              0,
+              1,
+              -1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              2,
+              8
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3z67ii_px3qg": {
+      "placements": [
+        {
+          "uid": "pl_my3zdxwr_ylhby",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zl59k_m0hpo",
+          "tileId": "tile_my3zkkgx_4r9y0",
+          "origin": {
+            "coeffs": [
+              1,
+              0,
+              2,
+              0,
+              1
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              2,
+              2,
+              4
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zv8x5_ceau4",
+          "tileId": "tile_my3zh1io_g0wdx",
+          "origin": {
+            "coeffs": [
+              0,
+              2,
+              -1,
+              1,
+              -2
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              1,
+              7,
+              3,
+              9,
+              9
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3za0nl_h1xcf": {
+      "placements": [
+        {
+          "uid": "pl_my3ze72b_1sp1x",
+          "tileId": "tile_my3zazo9_3m5r0",
+          "origin": {
+            "coeffs": [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              2,
+              3
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3ze72b_t44bu",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3znau2_iprch",
+          "tileId": "tile_my3z67ii_px3qg",
+          "origin": {
+            "coeffs": [
+              0,
+              2,
+              -1,
+              1,
+              -2
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              1,
+              7,
+              3,
+              9,
+              9
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3zazo9_3m5r0": {
+      "placements": [
+        {
+          "uid": "pl_my3zec4z_trvjy",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3ztizv_ujm64",
+          "tileId": "tile_my3zh1io_g0wdx",
+          "origin": {
+            "coeffs": [
+              2,
+              0,
+              1,
+              -1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              2,
+              8
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zvpu9_bg7o4",
+          "tileId": "tile_my3zlqw1_yo663",
+          "origin": {
+            "coeffs": [
+              -1,
+              2,
+              0,
+              2,
+              -1
+            ],
+            "denom": 1,
+            "steps": [
+              5,
+              1,
+              1,
+              3,
+              3,
+              9
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3zc2bt_vij37": {
+      "placements": [
+        {
+          "uid": "pl_my3zw7dd_xoe2x",
+          "tileId": "tile_my3zes4h_pu1lm",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zxbl4_iy1x2",
+          "tileId": "tile_my3zwlyo_jlony",
+          "origin": {
+            "coeffs": [
+              2,
+              0,
+              1,
+              -1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              2,
+              8
+            ]
+          },
+          "rotation": 4,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3zes4h_pu1lm": {
+      "placements": [
+        {
+          "uid": "pl_my3zes4h_sdk81",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zxthk_qwouz",
+          "tileId": "tile_my3z67ii_px3qg",
+          "origin": {
+            "coeffs": [
+              2,
+              0,
+              1,
+              -1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              2,
+              8
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zy3co_qoyhj",
+          "tileId": "tile_my3zkkgx_4r9y0",
+          "origin": {
+            "coeffs": [
+              -1,
+              2,
+              0,
+              2,
+              -1
+            ],
+            "denom": 1,
+            "steps": [
+              5,
+              1,
+              1,
+              3,
+              3,
+              9
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3zh1io_g0wdx": {
+      "placements": [
+        {
+          "uid": "pl_my3zh1ip_gosk3",
+          "tileId": "tile_my3zazo9_3m5r0",
+          "origin": {
+            "coeffs": [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              2,
+              3
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zh1ip_8emci",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zymkx_x6l3i",
+          "tileId": "tile_my3zh1io_g0wdx",
+          "origin": {
+            "coeffs": [
+              0,
+              2,
+              -1,
+              1,
+              -2
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              1,
+              7,
+              3,
+              9,
+              9
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3zkkgx_4r9y0": {
+      "placements": [
+        {
+          "uid": "pl_my3zkkgx_wev9v",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zz34q_uvx5d",
+          "tileId": "tile_my3z67ii_px3qg",
+          "origin": {
+            "coeffs": [
+              0,
+              2,
+              -1,
+              1,
+              -2
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              1,
+              7,
+              3,
+              9,
+              9
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my3zzrbt_8ofnn",
+          "tileId": "tile_my3zlqw1_yo663",
+          "origin": {
+            "coeffs": [
+              1,
+              0,
+              2,
+              0,
+              1
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              2,
+              2,
+              4
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3zlqw1_yo663": {
+      "placements": [
+        {
+          "uid": "pl_my3zlqw1_glgsb",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my4007j5_bap6b",
+          "tileId": "tile_my3z67ii_px3qg",
+          "origin": {
+            "coeffs": [
+              2,
+              0,
+              1,
+              -1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              2,
+              8
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my4010ow_o22cr",
+          "tileId": "tile_my400ofs_c2nht",
+          "origin": {
+            "coeffs": [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              1,
+              2,
+              3
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my3zwlyo_jlony": {
+      "placements": [
+        {
+          "uid": "pl_my401e6g_2a49x",
+          "tileId": "tile_my3z67ii_px3qg",
+          "origin": {
+            "coeffs": [
+              1,
+              -1,
+              1,
+              -1,
+              1
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              6,
+              2,
+              8,
+              4
+            ]
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my401p4g_k4rru",
+          "tileId": "tile_my3zwlyo_jlony",
+          "origin": {
+            "coeffs": [
+              2,
+              0,
+              1,
+              -1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              2,
+              8
+            ]
+          },
+          "rotation": 4,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my400ofs_c2nht": {
+      "placements": [
+        {
+          "uid": "pl_my400ofs_vr7ct",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 1,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my40204o_0ra98",
+          "tileId": "tile_my400ofs_c2nht",
+          "origin": {
+            "coeffs": [
+              -1,
+              2,
+              0,
+              2,
+              -1
+            ],
+            "denom": 1,
+            "steps": [
+              5,
+              1,
+              1,
+              3,
+              3,
+              9
+            ]
+          },
+          "rotation": 7,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my402di0_c9d9w",
+          "tileId": "tile_my3zh1io_g0wdx",
+          "origin": {
+            "coeffs": [
+              2,
+              0,
+              1,
+              -1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              2,
+              8
+            ]
+          },
+          "rotation": 3,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    },
+    "tile_my4063h4_cee9j": {
+      "placements": [
+        {
+          "uid": "pl_my4063h5_w43mm",
+          "tileId": "tile_my3zc2bt_vij37",
+          "origin": {
+            "coeffs": [
+              2,
+              0,
+              1,
+              -1,
+              0
+            ],
+            "denom": 1,
+            "steps": [
+              0,
+              0,
+              2,
+              8
+            ]
+          },
+          "rotation": 4,
+          "reflected": false,
+          "reversePath": false
+        },
+        {
+          "uid": "pl_my406p10_i3v98",
+          "tileId": "tile_my3za0nl_h1xcf",
+          "origin": {
+            "coeffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "denom": 1,
+            "steps": []
+          },
+          "rotation": 0,
+          "reflected": false,
+          "reversePath": false
+        }
+      ]
+    }
+  },
+  "seedPatch": [
+    {
+      "uid": "pl_my4056rl_57eik",
+      "tileId": "penrose_dart",
+      "origin": {
+        "coeffs": [
+          -5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 0,
+      "reflected": false,
+      "reversePath": false
+    },
+    {
+      "uid": "pl_my40590w_fxccy",
+      "tileId": "penrose_dart",
+      "origin": {
+        "coeffs": [
+          -5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 8,
+      "reflected": false,
+      "reversePath": false
+    },
+    {
+      "uid": "pl_my405fdv_9vdsv",
+      "tileId": "penrose_dart",
+      "origin": {
+        "coeffs": [
+          -5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 6,
+      "reflected": false,
+      "reversePath": false
+    },
+    {
+      "uid": "pl_my405s5c_p32ze",
+      "tileId": "tile_my3zwlyo_jlony",
+      "origin": {
+        "coeffs": [
+          -5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 2,
+      "reflected": false,
+      "reversePath": false
+    },
+    {
+      "uid": "pl_my406v80_e8e63",
+      "tileId": "tile_my4063h4_cee9j",
+      "origin": {
+        "coeffs": [
+          -5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "denom": 8
+      },
+      "rotation": 4,
+      "reflected": false,
+      "reversePath": false
+    }
+  ],
+  "defaultExplorer": {
+    "curveMode": "tree",
+    "iterationDepth": 8
+  }
+}

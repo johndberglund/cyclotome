@@ -137,7 +137,7 @@ export function mountPhaseShapes(container, store, onRequestImportFile) {
           </div>
           <div class="flex items-center gap-2">
             <label for="shape-n-input" class="text-xs text-[#475569] whitespace-nowrap">Order n</label>
-            <input id="shape-n-input" data-role="n-input" type="number" min="3" max="24" class="w-16 px-2 py-1 text-xs font-mono bg-white border border-[#CBD5E1] rounded" />
+            <input id="shape-n-input" data-role="n-input" type="number" min="2" max="24" class="w-16 px-2 py-1 text-xs font-mono bg-white border border-[#CBD5E1] rounded" />
             <button data-act="apply-n" class="px-2.5 py-1 text-xs font-medium bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9] rounded whitespace-nowrap">Switch n</button>
           </div>
         </div>

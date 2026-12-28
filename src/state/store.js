@@ -114,7 +114,7 @@ function loadSavedState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length > 0 && parsed.n >= 3) {
+    if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length > 0 && parsed.n >= 2) {
       const base = buildStateFromPreset(createPentagonShrubberyPreset(), parsed.phase || 'explorer');
       return {
         ...base,
@@ -241,7 +241,7 @@ class StudioStore {
   }
 
   setSymmetryOrder(newN) {
-    const clamped = Math.max(3, Math.min(24, Math.round(newN)));
+    const clamped = Math.max(2, Math.min(24, Math.round(newN)));
     if (clamped === this.state.n) return;
     const blank = createBlankProject(clamped);
     this.loadPreset(blank, 'shapes');
