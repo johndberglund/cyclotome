@@ -17,6 +17,7 @@ import {
   pointInPolygonCart,
 } from '../math/cyclotomic.js';
 import {
+  MAX_EXPANDED_TILES,
   applyParentPortsFromRule,
   buildDirectedPaths,
   expandSubstitutions,
@@ -229,6 +230,7 @@ export function mountPhaseExplorer(container, store) {
   const tileCam = new CanvasCamera({ cx: 0.5, cy: 0.5, zoom: 110 });
 
   let cachedResult = null;
+  let prefetchedExpansion = null;
   let lastFitSig = null;
   let isPanning = false;
   let panStart = { x: 0, y: 0 };
@@ -237,15 +239,32 @@ export function mountPhaseExplorer(container, store) {
   let draggingEdgePort = null; // { tileId, edgeIndex, startX, startY, moved, recordedHistory }
 
   function recomputeGeometry(state) {
-    const { instances, capped, reachedDepth, mergeStats } = expandSubstitutions(
-      state.seedPatch,
-      state.tiles,
-      state.rules,
-      state.inflation,
-      state.explorer.iterationDepth,
-      state.n,
-      { deduplicate: !!state.allowOverhangs }
-    );
+    let expansion = null;
+    if (
+      prefetchedExpansion &&
+      prefetchedExpansion.projectId === state.projectId &&
+      prefetchedExpansion.depth === state.explorer.iterationDepth &&
+      prefetchedExpansion.allowOverhangs === !!state.allowOverhangs
+    ) {
+      expansion = prefetchedExpansion.result;
+    }
+    prefetchedExpansion = null;
+
+    const { instances, capped, reachedDepth, mergeStats } =
+      expansion ||
+      expandSubstitutions(
+        state.seedPatch,
+        state.tiles,
+        state.rules,
+        state.inflation,
+        state.explorer.iterationDepth,
+        state.n,
+        { deduplicate: !!state.allowOverhangs }
+      );
+
+    if (capped && state.explorer.iterationDepth > reachedDepth) {
+      state.explorer.iterationDepth = reachedDepth;
+    }
 
     const treeRes =
       state.explorer.curveMode === 'tree' || state.explorer.curveMode === 'both'
@@ -642,7 +661,7 @@ export function mountPhaseExplorer(container, store) {
       }`;
     });
 
-    iterValEl.textContent = String(ex.iterationDepth);
+    iterValEl.textContent = String(res.reachedDepth);
 
     const totalLoops = res.treeRes.loops.length + res.pathRes.chains.length;
     const mergedPart =
@@ -1010,7 +1029,7 @@ export function mountPhaseExplorer(container, store) {
     }
 
     // Auto-fit when switching preset or iteration depth
-    const fitSig = `${s.projectId}:${ex.iterationDepth}`;
+    const fitSig = `${s.projectId}:${res.reachedDepth}`;
     if (fitSig !== lastFitSig) {
       lastFitSig = fitSig;
       setTimeout(() => fitMainView(), 0);
@@ -1050,20 +1069,59 @@ export function mountPhaseExplorer(container, store) {
 
   container.querySelector('[data-iter="dec"]').addEventListener('click', () => {
     store.mutate((s) => {
-      const current = cachedResult?.capped
-        ? Math.min(s.explorer.iterationDepth, cachedResult.reachedDepth)
-        : s.explorer.iterationDepth;
+      const current = cachedResult ? cachedResult.reachedDepth : s.explorer.iterationDepth;
       s.explorer.iterationDepth = Math.max(0, current - 1);
     });
   });
   container.querySelector('[data-iter="inc"]').addEventListener('click', () => {
     const s = store.getState();
-    if (cachedResult?.capped && s.explorer.iterationDepth >= cachedResult.reachedDepth) {
-      store.toast(`Next level exceeds the 25,000-tile cap (max level ${cachedResult.reachedDepth})`);
+    const currentDepth = cachedResult ? cachedResult.reachedDepth : s.explorer.iterationDepth;
+    if (currentDepth >= 20) {
+      store.toast('Maximum iteration depth (20) reached.');
       return;
     }
+    const nextDepth = currentDepth + 1;
+
+    // Fast pre-check for standard edge-to-edge mode without re-expanding from depth 0
+    if (!s.allowOverhangs && cachedResult && cachedResult.reachedDepth === currentDepth) {
+      let projected = 0;
+      for (const inst of cachedResult.instances) {
+        const rule = s.rules[inst.tileId];
+        projected += rule && rule.placements ? rule.placements.length : 0;
+      }
+      if (projected > MAX_EXPANDED_TILES) {
+        store.toast(
+          `Iteration ${nextDepth} would exceed the ${MAX_EXPANDED_TILES.toLocaleString()}-tile cap (${projected.toLocaleString()} tiles) — staying at iteration ${currentDepth}.`
+        );
+        return;
+      }
+    } else {
+      // Probe next depth (required for Overhang Mode deduplication where raw spawns may merge)
+      const probe = expandSubstitutions(
+        s.seedPatch,
+        s.tiles,
+        s.rules,
+        s.inflation,
+        nextDepth,
+        s.n,
+        { deduplicate: !!s.allowOverhangs }
+      );
+      if (probe.capped || probe.reachedDepth < nextDepth) {
+        store.toast(
+          `Iteration ${nextDepth} exceeds the ${MAX_EXPANDED_TILES.toLocaleString()}-tile cap — staying at iteration ${probe.reachedDepth}.`
+        );
+        return;
+      }
+      prefetchedExpansion = {
+        projectId: s.projectId,
+        depth: nextDepth,
+        allowOverhangs: !!s.allowOverhangs,
+        result: probe,
+      };
+    }
+
     store.mutate((st) => {
-      st.explorer.iterationDepth = Math.min(20, st.explorer.iterationDepth + 1);
+      st.explorer.iterationDepth = nextDepth;
     });
   });
 
