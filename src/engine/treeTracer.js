@@ -438,7 +438,7 @@ export function buildTreeAndContours(
       const n2x = uy2;
       const n2y = -ux2;
 
-      const d = Math.min(halfW, 0.36 * Math.min(len1, len2));
+      const d = Math.min(halfW, 0.48 * Math.min(len1, len2));
 
       // Leaf tip: ePrev goes into a degree-1 node and eNext bounces straight back
       if (ePrev.from === eNext.to) {
@@ -486,7 +486,7 @@ export function buildTreeAndContours(
         const miterDist = Math.hypot(mx - pCur.x, my - pCur.y);
 
         if (cross < 0) {
-          const maxInner = Math.max(d, 0.45 * Math.min(len1, len2));
+          const maxInner = Math.max(d, 0.56 * Math.min(len1, len2));
           if (miterDist <= maxInner) {
             cornerOps[i] = { snip: false, pts: [{ x: mx, y: my }] };
           } else {

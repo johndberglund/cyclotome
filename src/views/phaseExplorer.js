@@ -128,7 +128,7 @@ export function mountPhaseExplorer(container, store) {
               <label for="offset-w-range" class="text-[#334155]">Branch Offset (w)</label>
               <span data-role="offset-w-val" class="font-mono text-[#0F172A] tabular-nums">0.14</span>
             </div>
-            <input id="offset-w-range" data-role="offset-w-range" type="range" min="0.04" max="0.40" step="0.01" class="w-full draft-range" />
+            <input id="offset-w-range" data-role="offset-w-range" type="range" min="0.04" max="0.60" step="0.01" class="w-full draft-range" />
           </div>
 
           <!-- Bezier Smoothness & Boundary Snipping -->
